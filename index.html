@@ -199,6 +199,19 @@ footer img{height:32px;width:auto}
 .hero .ph{animation:up 1s .2s cubic-bezier(.2,.7,.2,1) both}
 @keyframes up{from{opacity:0;transform:translateY(30px)}}
 @media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}html{scroll-behavior:auto}}
+.shop{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;align-items:stretch}
+@media(max-width:1000px){.shop{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.shop{grid-template-columns:1fr}}
+.prod .old{font-size:15px;color:var(--mut);text-decoration:line-through;font-weight:600}
+.prod .amt{font-size:30px}
+.prod .btn{margin-top:auto}
+.prod p{color:var(--mut);font-size:15px;flex:1}
+.prod{padding:0;overflow:hidden;gap:0}
+.prod .cover{display:block;aspect-ratio:1/1;background:linear-gradient(135deg,var(--encre),var(--ciel));overflow:hidden}
+.prod .cover img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.prod:hover .cover img{transform:scale(1.05)}
+.prod .bd{padding:22px;display:flex;flex-direction:column;gap:12px;flex:1}
+.prod.top .tag{z-index:2;top:12px;left:12px}
 </style>
 </head>
 <body>
@@ -209,7 +222,7 @@ footer img{height:32px;width:auto}
 
 <header id="hd"><div class="wrap">
   <a class="lg" href="#top" aria-label="MOSES GRAPHITY"><img src="assets/logo-moses-graphity-blanc.png" alt="MOSES GRAPHITY"></a>
-  <nav><a href="#services">Services</a><a href="#realisations">Réalisations</a><a href="#outils">Outils</a><a href="#packs">Packs</a><a href="#moi">À propos</a><a href="#contact">Contact</a></nav>
+  <nav><a href="#services">Services</a><a href="#realisations">Réalisations</a><a href="#outils">Outils</a><a href="#packs">Packs</a><a href="#formations">Formations</a><a href="#moi">À propos</a><a href="#contact">Contact</a></nav>
   <a class="btn wa" data-wa="Bonjour Moses, je voudrais un devis." href="#"><svg><use href="#wa"/></svg>Commander</a>
 </div></header>
 
@@ -274,6 +287,16 @@ footer img{height:32px;width:auto}
     <div class="pack rv"><h3>Pack Démarrage</h3><div class="amt">50 000 <small>F</small></div><ul><li>Logo + 2 déclinaisons</li><li>3 affiches ou flyers</li><li>Photo de profil et couverture</li><li>Kit statuts WhatsApp</li></ul><a class="btn dark" data-wa="Bonjour Moses, je suis intéressé(e) par le Pack Démarrage." href="#">Choisir</a></div>
     <div class="pack top rv"><span class="tag">Le plus demandé</span><h3>Abonnement Réseaux</h3><div class="amt">60 000 <small>F / mois</small></div><ul><li>12 visuels par mois</li><li>2 vidéos animées courtes</li><li>Couverture du mois</li><li>Retouches incluses</li></ul><a class="btn wa" data-wa="Bonjour Moses, je suis intéressé(e) par l'Abonnement Réseaux." href="#"><svg><use href="#wa"/></svg>Choisir</a></div>
     <div class="pack rv"><h3>Pack Événement</h3><div class="amt">45 000 <small>F</small></div><ul><li>Affiche principale</li><li>Flyer + visuel statut</li><li>Vidéo d'annonce 15 s</li><li>Invitation ou badge</li></ul><a class="btn dark" data-wa="Bonjour Moses, je suis intéressé(e) par le Pack Événement." href="#">Choisir</a></div>
+  </div>
+</div></section>
+
+<section id="formations"><div class="wrap">
+  <div class="head rv"><div><span class="lab">MOSES ACADEMY</span><h2>Formations et outils digitaux</h2></div><p>Paiement sécurisé sur Chariow. Accès immédiat après l'achat.</p></div>
+  <div class="shop">
+    <div class="pack prod rv"><a class="cover" href="https://mosesacademy.mychariow.shop/prd_9xqe7y" target="_blank" rel="noopener"><img src="https://images.chariowcdn.com/cdn-cgi/image/format=auto,quality=medium-high/https://assets.chariowcdn.com/assets/store_k2doizg3gq9c/LHxxnJEpSSfk2TAvRi0lFJziGTzRGi3ItM2CrbbW.png" alt="" loading="lazy" onerror="this.remove()"></a><div class="bd"><h3>Images et vidéos publicitaires avec l'IA</h3><p>Mini-formation pratique 2026 pour créer tes pubs avec l'IA.</p><div><span class="old">10 000 F</span><div class="amt">1 250 <small>F</small></div></div><a class="btn dark" href="https://mosesacademy.mychariow.shop/prd_9xqe7y" target="_blank" rel="noopener">Acheter</a></div></div>
+    <div class="pack prod rv"><a class="cover" href="https://mosesacademy.mychariow.shop/prd_yznxlurm" target="_blank" rel="noopener"><img src="https://images.chariowcdn.com/cdn-cgi/image/format=auto,quality=medium-high/https://assets.chariowcdn.com/assets/store_k2doizg3gq9c/6YOzOA1ij5hFO0Jl55QCL8hP3vMSVjffQ4jz60TG.png" alt="" loading="lazy" onerror="this.remove()"></a><div class="bd"><h3>Compte TikTok monétisé depuis l'Afrique</h3><p>Crée et monétise ton compte TikTok, étape par étape.</p><div><span class="old">8 000 F</span><div class="amt">1 500 <small>F</small></div></div><a class="btn dark" href="https://mosesacademy.mychariow.shop/prd_yznxlurm" target="_blank" rel="noopener">Acheter</a></div></div>
+    <div class="pack prod top rv"><span class="tag">Meilleure offre</span><a class="cover" href="https://mosesacademy.mychariow.shop/prd_1qvxwsy7" target="_blank" rel="noopener"><img src="https://images.chariowcdn.com/cdn-cgi/image/format=auto,quality=medium-high/https://assets.chariowcdn.com/assets/store_k2doizg3gq9c/xylDRyUiCq3kLR1y5Ux6W6qSSFQXzxwiBqjP2lhf.jpg" alt="" loading="lazy" onerror="this.remove()"></a><div class="bd"><h3>Offre exclusive : Pubs IA + TikTok monétisé</h3><p>Les deux formations réunies dans une seule offre.</p><div><span class="old">15 000 F</span><div class="amt">5 000 <small>F</small></div></div><a class="btn dark" href="https://mosesacademy.mychariow.shop/prd_1qvxwsy7" target="_blank" rel="noopener">Acheter</a></div></div>
+    <div class="pack prod rv"><a class="cover" href="https://mosesacademy.mychariow.shop/prd_nsd1ke" target="_blank" rel="noopener"><img src="https://images.chariowcdn.com/cdn-cgi/image/format=auto,quality=medium-high/https://assets.chariowcdn.com/assets/store_k2doizg3gq9c/uGywqpDzz9KrbZr2EB72GmKnvUnFdmjMt5hCRkSh.png" alt="" loading="lazy" onerror="this.remove()"></a><div class="bd"><h3>Pack IA Pro</h3><p>Accès illimité aux meilleures intelligences artificielles.</p><div><span class="old">10 000 F</span><div class="amt">1 250 <small>F</small></div></div><a class="btn dark" href="https://mosesacademy.mychariow.shop/prd_nsd1ke" target="_blank" rel="noopener">Acheter</a></div></div>
   </div>
 </div></section>
 
