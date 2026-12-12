@@ -200,13 +200,23 @@ $('go').onclick = async () => {
   $('go').disabled = false;
 };
 
+// colle au mot précédent : morceaux sans espace, élisions (l', d', qu', j'…), traits d'union et ponctuation
+const COLLE_DEBUT = /^['’\-,.!?;:…)»%]/, COLLE_FIN = /['’\-«(]$/;
+function pousser(m, a, b, suite) {
+  const prev = mots[mots.length - 1];
+  if (prev && (suite || COLLE_DEBUT.test(m) || COLLE_FIN.test(prev.m))) { prev.m += (/^[!?;:»]/.test(m) ? '\u202F' : '') + m; prev.b = Math.max(prev.b, b); }
+  else mots.push({ m, a, b });
+}
 function ajouterMots(j, t0) {
   (j.segments || []).forEach(s => {
     if (s.words && s.words.length) {
-      s.words.forEach(w => { const m = (w.word || '').trim(); if (m) mots.push({ m, a: t0 + w.start, b: t0 + w.end }); });
+      s.words.forEach((w, k) => {
+        const brut = w.word || '', m = brut.trim(); if (!m) return;
+        pousser(m, t0 + w.start, t0 + w.end, k > 0 && !/^\s/.test(brut));
+      });
     } else {
       const ws = (s.text || '').trim().split(/\s+/).filter(Boolean), d = (s.end - s.start) / Math.max(ws.length, 1);
-      ws.forEach((m, k) => mots.push({ m, a: t0 + s.start + k * d, b: t0 + s.start + (k + 1) * d }));
+      ws.forEach((m, k) => pousser(m, t0 + s.start + k * d, t0 + s.start + (k + 1) * d, false));
     }
   });
 }
@@ -229,11 +239,22 @@ function afficherListe() {
 }
 $('liste').oninput = e => {
   const i = e.target.dataset.i; if (i === undefined) return;
-  const b = blocs[i], ws = e.target.value.trim().split(/\s+/).filter(Boolean), d = (b.b - b.a) / Math.max(ws.length, 1);
-  b.mots = ws.map((m, k) => ({ m, a: b.a + k * d, b: b.a + (k + 1) * d }));
+  const b = blocs[i];
+  // l' / d' / qu'… restent collés au mot suivant, même si on tape un espace après l'apostrophe
+  const ws = e.target.value.replace(/(['’])\s+/g, '$1').trim().split(/\s+/).filter(Boolean)
+    .reduce((l, m) => { if (l.length && COLLE_DEBUT.test(m)) l[l.length - 1] += (/^[!?;:»]/.test(m) ? '\u202F' : '') + m; else l.push(m); return l; }, []);
+  if (ws.length === b.mots.length) b.mots = b.mots.map((w, k) => ({ m: ws[k], a: w.a, b: w.b }));   // même nombre de mots : on garde le minutage exact
+  else { const d = (b.b - b.a) / Math.max(ws.length, 1); b.mots = ws.map((m, k) => ({ m, a: b.a + k * d, b: b.a + (k + 1) * d })); }
   mots = blocs.flatMap(x => x.mots);
-  dessiner();
+  cacheCouleurs.delete(+i);
+  // affiche tout de suite la phrase modifiée dans l'aperçu
+  if (vid.paused && !(vid.currentTime >= b.a && vid.currentTime <= b.b)) vid.currentTime = b.a + Math.min(0.5, (b.b - b.a) * 0.6);
+  else dessiner();
 };
+$('liste').addEventListener('focusin', e => {
+  const i = e.target.dataset.i; if (i === undefined || !vid.paused) return;
+  const b = blocs[i]; vid.currentTime = b.a + Math.min(0.5, (b.b - b.a) * 0.6);
+});
 $('liste').onclick = e => { if (e.target.dataset.t) { vid.currentTime = +e.target.dataset.t + 0.01; } };
 
 /* ---------- rendu ---------- */
