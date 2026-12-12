@@ -167,14 +167,8 @@ $('go').onclick = async () => {
   try { localStorage.setItem('mg_cle', cle); } catch (e) {}
   $('go').disabled = true;
   try {
-    etat('Extraction du son…'); prog(3);
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    const brut = await ac.decodeAudioData(await fichier.arrayBuffer());
-    ac.close();
-    const sr = 16000, n = Math.ceil(brut.duration * sr);
-    const off = new OfflineAudioContext(1, n, sr);
-    const src = off.createBufferSource(); src.buffer = brut; src.connect(off.destination); src.start();
-    const pcm = (await off.startRendering()).getChannelData(0);
+    etat('Extraction du son…'); prog(2);
+    const sr = 16000, pcm = await extraireSon(fichier, sr);
     const langue = $('langue').value;
     // en mode auto : petits morceaux coupés dans les silences, la langue est détectée pour chacun
     const coupes = langue === 'auto' ? decouper(pcm, sr, 6, 14) : decouper(pcm, sr, 40, 45);
@@ -534,6 +528,44 @@ $('nouveau').onclick = async () => {
 };
 reprendre();
 
+/* ---------- extraction du son, morceau par morceau (supporte les très grosses vidéos, aussi sur téléphone) ---------- */
+async function extraireSon(f, sr) {
+  try {
+    const MB = await import('../compresseur/mediabunny.min.mjs');
+    const input = new MB.Input({ source: new MB.BlobSource(f), formats: MB.ALL_FORMATS });
+    const piste = await input.getPrimaryAudioTrack();
+    if (!piste) throw new Error('Cette vidéo n\'a pas de son.');
+    const duree = await input.computeDuration();
+    const out = new Float32Array(Math.ceil(duree * sr) + sr);
+    let fin = 0, tampon = null;
+    for await (const ech of new MB.AudioSampleSink(piste).samples()) {
+      const n = ech.numberOfFrames, pas = ech.sampleRate / sr, nc = ech.numberOfChannels;
+      if (!tampon || tampon.length < n) tampon = new Float32Array(n);
+      const t = tampon.subarray(0, n);
+      ech.copyTo(t, { planeIndex: 0, format: 'f32-planar' });
+      if (nc > 1) { const t2 = new Float32Array(n); ech.copyTo(t2, { planeIndex: 1, format: 'f32-planar' }); for (let k = 0; k < n; k++) t[k] = (t[k] + t2[k]) / 2; }
+      const debut = Math.max(0, Math.round(ech.timestamp * sr)), nb = Math.floor(n / pas);
+      for (let j = 0; j < nb && debut + j < out.length; j++) {
+        const a = Math.floor(j * pas), b = Math.min(n, Math.floor((j + 1) * pas)); let m = 0;
+        for (let k = a; k < b; k++) m += t[k];
+        out[debut + j] = m / Math.max(1, b - a);
+      }
+      fin = Math.max(fin, debut + nb);
+      prog(2 + 6 * Math.min(1, ech.timestamp / duree));
+      ech.close();
+    }
+    return out.subarray(0, Math.min(fin, out.length));
+  } catch (e) {
+    if (/pas de son/.test(e.message)) throw e;
+    // secours : ancienne méthode (petites vidéos)
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const brut = await ac.decodeAudioData(await f.arrayBuffer()); ac.close();
+    const off = new OfflineAudioContext(1, Math.ceil(brut.duration * sr), sr);
+    const src = off.createBufferSource(); src.buffer = brut; src.connect(off.destination); src.start();
+    return (await off.startRendering()).getChannelData(0);
+  }
+}
+
 /* ---------- outils ---------- */
 function decouper(pcm, sr, min, max) {
   // coupe l'audio au moment le plus silencieux entre min et max secondes
@@ -567,6 +599,7 @@ function dur(s) { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + Str
 function hms(s) { return dur(s) + '.' + Math.floor((s % 1) * 10); }
 function srtT(s) { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = Math.floor(s % 60), ms = Math.round((s % 1) * 1000); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')},${String(Math.min(ms, 999)).padStart(3, '0')}`; }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+window._extraire = (f, sr) => extraireSon(f, sr);
 window._demo = () => { mots = 'Bonjour à tous, aujourd\'hui je vous montre comment créer un logo professionnel.'.split(' ').map((m, i) => ({ m, a: 0.3 + i * 0.3, b: 0.58 + i * 0.3 })); regrouper(); afficherListe(); dessiner(); };
 document.fonts && document.fonts.ready.then(dessiner);
 }
