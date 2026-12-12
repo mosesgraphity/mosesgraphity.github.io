@@ -57,7 +57,7 @@ label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
 <div id="depot" style="margin-top:12px"><b>Clique ou dépose ta vidéo ici</b><br><span class="note">MP4, MOV… jusqu'à 10 minutes conseillé</span></div>
 <input id="fichier" type="file" accept="video/*" hidden>
 <div class="ligne" style="margin-top:12px">
-<select id="langue" aria-label="Langue"><option value="fr">Français</option><option value="en">Anglais</option></select>
+<select id="langue" aria-label="Langue"><option value="fr">Français uniquement</option><option value="auto">Auto · plusieurs langues</option><option value="en">Anglais uniquement</option></select>
 <button id="go" disabled>Générer les sous-titres</button>
 </div>
 <div id="etat"></div>
@@ -161,20 +161,26 @@ $('go').onclick = async () => {
     const off = new OfflineAudioContext(1, n, sr);
     const src = off.createBufferSource(); src.buffer = brut; src.connect(off.destination); src.start();
     const pcm = (await off.startRendering()).getChannelData(0);
-    const morceau = 45 * sr, total = Math.ceil(pcm.length / morceau);
+    const langue = $('langue').value;
+    // en mode auto : petits morceaux coupés dans les silences, la langue est détectée pour chacun
+    const coupes = langue === 'auto' ? decouper(pcm, sr, 6, 14) : decouper(pcm, sr, 40, 45);
+    const total = coupes.length - 1, langues = new Set();
     mots = [];
     for (let i = 0; i < total; i++) {
       etat(`Transcription… partie ${i + 1} sur ${total}`); prog(8 + 88 * i / total);
-      const debut = i * morceau;
-      const r = await fetch(API, { method: 'POST', headers: { 'x-cle': cle, 'x-langue': $('langue').value }, body: wav(pcm.subarray(debut, debut + morceau), sr) });
+      const debut = coupes[i], fin = coupes[i + 1];
+      const r = await fetch(API, { method: 'POST', headers: { 'x-cle': cle, 'x-langue': langue }, body: wav(pcm.subarray(debut, fin), sr) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.erreur || ('Erreur ' + r.status));
+      if (j.word_count !== 0 && j.transcription_info && j.transcription_info.language) langues.add(j.transcription_info.language);
       ajouterMots(j, debut / sr);
     }
+    window._langues = [...langues];
     prog(100);
     if (!mots.length) throw new Error('Aucune parole détectée dans la vidéo.');
     regrouper(); afficherListe(); dessiner();
-    etat(`✅ ${mots.length} mots transcrits. Vérifie le texte puis exporte.`);
+    const NOMS = { fr: 'français', en: 'anglais', es: 'espagnol', pt: 'portugais', de: 'allemand', it: 'italien', ar: 'arabe' };
+    etat(`✅ ${mots.length} mots transcrits` + (window._langues.length ? ` (langues : ${window._langues.map(l => NOMS[l] || l).join(', ')})` : '') + '. Vérifie le texte puis exporte.');
     $('srt').disabled = false; $('exp').disabled = false;
   } catch (err) {
     etat('❌ ' + err.message, true); prog(0);
@@ -381,6 +387,21 @@ $('exp').onclick = async () => {
 };
 
 /* ---------- outils ---------- */
+function decouper(pcm, sr, min, max) {
+  // coupe l'audio au moment le plus silencieux entre min et max secondes
+  const fen = Math.round(sr * 0.05), coupes = [0];
+  let pos = 0;
+  while (pcm.length - pos > max * sr) {
+    let meilleur = pos + max * sr, plusBas = Infinity;
+    for (let d = pos + min * sr; d + fen < pos + max * sr; d += fen) {
+      let e = 0; for (let k = d; k < d + fen; k++) e += pcm[k] * pcm[k];
+      if (e < plusBas) { plusBas = e; meilleur = d + (fen >> 1); }
+    }
+    coupes.push(meilleur); pos = meilleur;
+  }
+  coupes.push(pcm.length);
+  return coupes;
+}
 function wav(f32, sr) {
   const buf = new ArrayBuffer(44 + f32.length * 2), v = new DataView(buf);
   const s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
