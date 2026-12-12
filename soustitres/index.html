@@ -7,7 +7,7 @@
 <title>Sous-titres – MOSES GRAPHITY</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@600;800;900&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@1&family=Montserrat:wght@600;800;900&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--encre:#0B1F4D;--bleu:#1B3D8F;--ciel:#3E6FF0;--papier:#F5F4F1;--ligne:#d9dce5}
 *{box-sizing:border-box;min-width:0}
@@ -72,7 +72,7 @@ label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
 </div>
 <div class="ligne">
 <div><label for="taille">Taille</label><input id="taille" type="range" min="60" max="160" value="100"></div>
-<div><label for="accent">Couleur</label><input id="accent" type="color" value="#FFD60A" style="height:44px;padding:4px"></div>
+<div><label for="accent">Couleur</label><input id="accent" type="color" value="#3EE0C8" style="height:44px;padding:4px"></div>
 </div>
 <label style="display:flex;gap:8px;align-items:center"><input id="maj" type="checkbox" style="width:auto"> Tout en majuscules</label>
 </div>
@@ -89,7 +89,7 @@ label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
 <div id="scene"><div id="vide">Importe une vidéo pour commencer</div><canvas id="ecran" hidden></canvas></div>
 <div class="ligne"><button id="play" class="sec" disabled>▶ Lecture</button><span class="note" id="temps" style="flex:2">0:00 / 0:00</span></div>
 <div class="carte">
-<h2>Texte des sous-titres <span class="note">(corrige directement un mot si besoin)</span></h2>
+<h2>Texte des sous-titres <span class="note">(corrige un mot si besoin · entoure un mot d'étoiles, *comme ça*, pour le mettre en valeur)</span></h2>
 <div id="liste"><p class="note">Les sous-titres apparaîtront ici.</p></div>
 </div>
 </section>
@@ -100,12 +100,15 @@ label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
 const API = 'https://moses-soustitres.mosesgraphity.workers.dev/';
 const $ = id => document.getElementById(id);
 const vid = $('vid'), cv = $('ecran'), cx = cv.getContext('2d');
-let fichier = null, mots = [], blocs = [], style = 'pop', enregistre = false;
+let fichier = null, mots = [], blocs = [], style = 'tendance', enregistre = false;
 
 try { $('cle').value = localStorage.getItem('mg_cle') || ''; } catch (e) {}
 $('cle').onchange = () => { try { localStorage.setItem('mg_cle', $('cle').value.trim()); } catch (e) {} };
 
 const STYLES = [
+  { id: 'tendance', nom: 'Tendance' },
+  { id: 'editorial', nom: 'Éditorial' },
+  { id: 'motcle', nom: 'Mot clé rouge' },
   { id: 'pop', nom: 'Pop' },
   { id: 'karaoke', nom: 'Karaoké' },
   { id: 'elegant', nom: 'Élégant' },
@@ -237,9 +240,57 @@ function sousTitres(t) {
   const b = blocs[i], W = cv.width, H = cv.height;
   const base = Math.min(W, H) * 0.078 * (+$('taille').value / 100);
   const y = H * +$('pos').value, acc = $('accent').value, maj = $('maj').checked;
-  const txt = m => maj || style === 'pop' || style === 'mot' ? m.toUpperCase() : m;
+  const txt = m0 => { const m = net(m0); return maj || style === 'pop' || style === 'mot' ? m.toUpperCase() : m; };
   const actif = b.mots.findIndex(w => t >= w.a && t < w.b + 0.05);
   cx.save(); cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+
+  if (style === 'tendance' || style === 'editorial' || style === 'motcle') {
+    const visibles = b.mots.filter(w => t >= w.a - 0.04);
+    if (!visibles.length) { cx.restore(); return; }
+    // mot clé : marqué *mot* dans le texte, sinon le mot le plus long (éditorial / mot clé)
+    let kw = b.mots.find(w => /^\*.*\*$/.test(w.m));
+    if (!kw && style !== 'tendance') { kw = b.mots.reduce((m, w) => (net(w.m).length > net(m.m).length ? w : m), b.mots[0]); if (net(kw.m).length < 5) kw = null; }
+    const fSans = s => `${style === 'motcle' ? 800 : 700} ${s}px Poppins, sans-serif`;
+    const fKw = s => style === 'editorial' ? `italic ${s}px "Instrument Serif", Georgia, serif` : `900 ${s}px Montserrat, sans-serif`;
+    const tKw = base * (style === 'editorial' ? 2.1 : 1.5);
+    const casse = m => maj ? net(m).toUpperCase() : (style === 'motcle' ? net(m) : net(m).toLowerCase());
+    // lignes : avant le mot clé / mot clé seul / après
+    const lignes = [];
+    if (kw) {
+      const k = b.mots.indexOf(kw);
+      if (k > 0) lignes.push({ ws: b.mots.slice(0, k) });
+      lignes.push({ ws: [kw], kw: true });
+      if (k < b.mots.length - 1) lignes.push({ ws: b.mots.slice(k + 1) });
+    } else lignes.push({ ws: b.mots });
+    cx.textAlign = 'left';
+    const mes = (w, kwL) => { cx.font = kwL ? fKw(tKw) : fSans(base); cx.letterSpacing = kwL ? '0px' : `${-base * 0.05}px`; return cx.measureText(casse(w.m)).width; };
+    const hts = lignes.map(l => (l.kw ? tKw * (style === 'editorial' ? 0.6 : 0.78) : base * 0.92));
+    const hTot = hts.reduce((a, c) => a + c, 0);
+    let yy = y - hTot / 2;
+    lignes.forEach((l, li) => {
+      const esp = l.kw ? 0 : base * 0.22;
+      const larg = l.ws.map(w => mes(w, l.kw));
+      const total = larg.reduce((a, c) => a + c, 0) + esp * (l.ws.length - 1);
+      let x = (W - total) / 2; const yc = yy + hts[li] / 2;
+      l.ws.forEach((w, k) => {
+        const p = Math.max(0, Math.min(1, (t - w.a + 0.04) / 0.22));
+        if (p > 0) {
+          cx.save();
+          cx.font = l.kw ? fKw(tKw) : fSans(base); cx.letterSpacing = l.kw ? '0px' : `${-base * 0.05}px`;
+          cx.globalAlpha = p; cx.filter = p < 1 ? `blur(${(1 - p) * base * 0.18}px)` : 'none';
+          const dy = (1 - p) * base * 0.25;
+          cx.shadowColor = 'rgba(0,0,0,.45)'; cx.shadowBlur = base * 0.35; cx.shadowOffsetY = base * 0.05;
+          cx.fillStyle = l.kw ? (style === 'motcle' ? '#E0101B' : acc) : '#fff';
+          if (style === 'motcle' && l.kw) { cx.shadowColor = 'rgba(0,0,0,.55)'; cx.shadowOffsetY = base * 0.12; cx.shadowBlur = base * 0.2; }
+          cx.fillText(casse(w.m), x, yc + dy);
+          cx.restore();
+        }
+        x += larg[k] + esp;
+      });
+      yy += hts[li];
+    });
+    cx.restore(); return;
+  }
 
   if (style === 'mot') {
     const w = b.mots[Math.max(actif, 0)];
@@ -291,12 +342,13 @@ function sousTitres(t) {
   });
   cx.restore();
 }
+function net(m) { return String(m).replace(/\*/g, ''); }
 function arrondi(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); }
 function contraste(hex) { const n = parseInt(hex.slice(1), 16), l = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)); return l > 150 ? '#000' : '#fff'; }
 
 /* ---------- exports ---------- */
 $('srt').onclick = () => {
-  const s = blocs.map((b, i) => `${i + 1}\n${srtT(b.a)} --> ${srtT(b.b)}\n${b.mots.map(w => w.m).join(' ')}\n`).join('\n');
+  const s = blocs.map((b, i) => `${i + 1}\n${srtT(b.a)} --> ${srtT(b.b)}\n${b.mots.map(w => net(w.m)).join(' ')}\n`).join('\n');
   telecharger(new Blob([s], { type: 'text/plain' }), nomBase() + '.srt');
 };
 
