@@ -57,7 +57,7 @@ label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
 <div id="depot" style="margin-top:12px"><b>Clique ou dépose ta vidéo ici</b><br><span class="note">MP4, MOV… jusqu'à 10 minutes conseillé</span></div>
 <input id="fichier" type="file" accept="video/*" hidden>
 <div class="ligne" style="margin-top:12px">
-<select id="langue" aria-label="Langue"><option value="fr">Français uniquement</option><option value="auto">Auto · plusieurs langues</option><option value="en">Anglais uniquement</option></select>
+<select id="langue" aria-label="Langue"><option value="auto">Auto · plusieurs langues</option><option value="fr">Français uniquement</option><option value="en">Anglais uniquement</option></select>
 <button id="go" disabled>Générer les sous-titres</button>
 </div>
 <div id="etat"></div>
@@ -74,6 +74,7 @@ label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
 <div><label for="taille">Taille</label><input id="taille" type="range" min="60" max="160" value="100"></div>
 <div><label for="accent">Couleur</label><input id="accent" type="color" value="#3EE0C8" style="height:44px;padding:4px"></div>
 </div>
+<label style="display:flex;gap:8px;align-items:center"><input id="auto" type="checkbox" checked style="width:auto"> Couleurs automatiques selon le fond de la vidéo</label>
 <label style="display:flex;gap:8px;align-items:center"><input id="maj" type="checkbox" style="width:auto"> Tout en majuscules</label>
 </div>
 <div class="carte">
@@ -123,7 +124,7 @@ $('styles').onclick = e => {
   [...$('styles').children].forEach(x => x.classList.toggle('on', x === b));
   dessiner();
 };
-['pos', 'taille', 'accent', 'maj'].forEach(id => $(id).oninput = dessiner);
+['pos', 'taille', 'accent', 'maj', 'auto'].forEach(id => $(id).oninput = () => { cacheCouleurs.clear(); dessiner(); });
 $('mots').onchange = () => { regrouper(); afficherListe(); dessiner(); };
 
 /* ---------- import ---------- */
@@ -133,7 +134,7 @@ $('depot').ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) char
 $('fichier').onchange = e => e.target.files[0] && charger(e.target.files[0]);
 
 function charger(f) {
-  fichier = f; mots = []; blocs = [];
+  fichier = f; mots = []; blocs = []; cacheCouleurs.clear();
   vid.src = URL.createObjectURL(f);
   vid.onloadedmetadata = () => {
     cv.width = vid.videoWidth; cv.height = vid.videoHeight;
@@ -200,6 +201,7 @@ function ajouterMots(j, t0) {
 }
 
 function regrouper() {
+  cacheCouleurs.clear();
   const max = +$('mots').value; blocs = []; let cur = null;
   mots.forEach((w, i) => {
     const prev = mots[i - 1];
@@ -253,6 +255,7 @@ function sousTitres(t) {
   if (style === 'tendance' || style === 'editorial' || style === 'motcle') {
     const visibles = b.mots.filter(w => t >= w.a - 0.04);
     if (!visibles.length) { cx.restore(); return; }
+    const coul = couleursAuto(i, y, base);
     // mot clé : marqué *mot* dans le texte, sinon le mot le plus long (éditorial / mot clé)
     let kw = b.mots.find(w => /^\*.*\*$/.test(w.m));
     if (!kw && style !== 'tendance') { kw = b.mots.reduce((m, w) => (net(w.m).length > net(m.m).length ? w : m), b.mots[0]); if (net(kw.m).length < 5) kw = null; }
@@ -286,7 +289,8 @@ function sousTitres(t) {
           cx.globalAlpha = p; cx.filter = p < 1 ? `blur(${(1 - p) * base * 0.18}px)` : 'none';
           const dy = (1 - p) * base * 0.25;
           cx.shadowColor = 'rgba(0,0,0,.45)'; cx.shadowBlur = base * 0.35; cx.shadowOffsetY = base * 0.05;
-          cx.fillStyle = l.kw ? (style === 'motcle' ? '#E0101B' : acc) : '#fff';
+          cx.fillStyle = l.kw ? (coul ? coul.cle : (style === 'motcle' ? '#E0101B' : acc)) : (coul ? coul.texte : '#fff');
+          if (coul && coul.clair) cx.shadowColor = 'rgba(255,255,255,.5)';
           if (style === 'motcle' && l.kw) { cx.shadowColor = 'rgba(0,0,0,.55)'; cx.shadowOffsetY = base * 0.12; cx.shadowBlur = base * 0.2; }
           cx.fillText(casse(w.m), x, yc + dy);
           cx.restore();
@@ -348,6 +352,34 @@ function sousTitres(t) {
   });
   cx.restore();
 }
+/* couleurs automatiques : analyse le fond derrière le texte, une fois par bloc */
+const cacheCouleurs = new Map();
+function couleursAuto(i, y, base) {
+  if (!$('auto').checked) return null;
+  if (cacheCouleurs.has(i)) return cacheCouleurs.get(i);
+  const W = cv.width, H = cv.height, h = Math.min(H, base * 3.5), y0 = Math.max(0, Math.min(H - h, y - h / 2));
+  const d = cx.getImageData(Math.round(W * 0.1), Math.round(y0), Math.round(W * 0.8), Math.round(h)).data;
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let k = 0; k < d.length; k += 64) { r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; }
+  r /= n; g /= n; b /= n;
+  const [hf, sf, lf] = hsl(r, g, b), lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  const clair = lum > 0.62;
+  // couleur du mot clé : teinte opposée au fond si le fond est coloré, sinon une couleur vive de la marque
+  const teinte = sf > 0.18 ? (hf + 180) % 360 : (clair ? 225 : 170);
+  let L = clair ? 0.38 : 0.62, cle;
+  for (let essai = 0; essai < 6; essai++) {
+    cle = rgbHsl(teinte, 0.85, L);
+    const c = contrasteRatio(cle, [r, g, b]);
+    if (c >= 3.2) break;
+    L += clair ? -0.06 : 0.06;
+  }
+  const res = { texte: clair ? '#111' : '#fff', cle: `rgb(${cle.map(Math.round).join(',')})`, clair };
+  cacheCouleurs.set(i, res);
+  return res;
+}
+function hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; if (mx === mn) return [0, 0, l]; const d = mx - mn, s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, s, l]; }
+function rgbHsl(h, s, l) { const f = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return 255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; }
+function contrasteRatio(a, b) { const L = c => { const v = c.map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }; const x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
 function net(m) { return String(m).replace(/\*/g, ''); }
 function arrondi(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); }
 function contraste(hex) { const n = parseInt(hex.slice(1), 16), l = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)); return l > 150 ? '#000' : '#fff'; }
