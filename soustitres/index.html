@@ -83,7 +83,7 @@ label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
 <button id="srt" class="sec" disabled>Fichier .SRT</button>
 <button id="exp" disabled>Vidéo sous-titrée</button>
 </div>
-<p class="note" id="noteexp">L'export vidéo se fait en temps réel : garde cet onglet ouvert pendant toute la durée de la vidéo.</p>
+<p class="note" id="noteexp">Export en MP4 de qualité, plus rapide que la durée de la vidéo. Garde l'onglet ouvert jusqu'à la fin.</p>
 </div>
 </section>
 <section style="display:grid;gap:16px;align-content:start">
@@ -392,6 +392,53 @@ $('srt').onclick = () => {
 
 $('exp').onclick = async () => {
   if (enregistre) return;
+  if (!window.VideoEncoder) return exportTempsReel();
+  let MB;
+  try { MB = await import('../compresseur/mediabunny.min.mjs'); } catch (e) { return exportTempsReel(); }
+  if (!(await MB.canEncodeVideo('avc'))) return exportTempsReel();
+  const nom = nomBase() + '_soustitres.mp4';
+  let target, poignee = null;
+  try {
+    if (window.showSaveFilePicker) {
+      poignee = await window.showSaveFilePicker({ suggestedName: nom, types: [{ description: 'Vidéo MP4', accept: { 'video/mp4': ['.mp4'] } }] });
+      target = new MB.StreamTarget(await poignee.createWritable(), { chunked: true });
+    } else target = new MB.BufferTarget();
+  } catch (e) { if (e.name === 'AbortError') return; target = new MB.BufferTarget(); }
+  enregistre = true; $('exp').disabled = true; $('go').disabled = true; vid.pause();
+  const t0 = Date.now();
+  try {
+    const input = new MB.Input({ source: new MB.BlobSource(fichier), formats: MB.ALL_FORMATS });
+    const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: poignee ? false : 'in-memory' }), target });
+    const debitSource = fichier.size * 8 / (vid.duration || 1);
+    const debit = Math.round(Math.min(20e6, Math.max(3e6, debitSource * 1.15)));
+    const conv = await MB.Conversion.init({
+      input, output,
+      video: {
+        codec: 'avc', bitrate: debit, forceTranscode: true,
+        processedWidth: cv.width, processedHeight: cv.height,
+        process: sample => {
+          cx.clearRect(0, 0, cv.width, cv.height);
+          sample.draw(cx, 0, 0, cv.width, cv.height);
+          sousTitres(sample.timestamp);
+          return cv;
+        },
+      },
+    });
+    if (!conv.isValid) throw new Error('Conversion impossible : ' + conv.discardedTracks.map(d => d.reason).join(', '));
+    conv.onProgress = p => { prog(p * 100); etat(`Export en cours… ${(p * 100).toFixed(0)} %`); };
+    await conv.execute();
+    let taille;
+    if (poignee) taille = (await poignee.getFile()).size;
+    else { const blob = new Blob([target.buffer], { type: 'video/mp4' }); taille = blob.size; telecharger(blob, nom); }
+    prog(100);
+    etat(`✅ Vidéo exportée en MP4 (${(taille / 1048576).toFixed(1)} Mo) en ${dur((Date.now() - t0) / 1000)}.` + (poignee ? ' Fichier enregistré là où tu l\'as choisi.' : ''));
+  } catch (err) { etat('❌ Export : ' + (err.message || err), true); }
+  enregistre = false; $('exp').disabled = false; $('go').disabled = false;
+  vid.currentTime = vid.currentTime; dessiner();
+};
+
+// ancien export, utilisé seulement si le navigateur ne sait pas encoder la vidéo
+async function exportTempsReel() {
   const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
   const type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
   if (!type) return etat('❌ Ton navigateur ne permet pas l\'export vidéo. Utilise Chrome sur ordinateur.', true);
@@ -402,13 +449,13 @@ $('exp').onclick = async () => {
     await ac.resume();
     window._dest.stream.getAudioTracks().forEach(t => flux.addTrack(t));
   } catch (e) {}
-  const morceaux = [], rec = new MediaRecorder(flux, { mimeType: type, videoBitsPerSecond: 12e6 });
+  const morceaux = [], rec = new MediaRecorder(flux, { mimeType: type, videoBitsPerSecond: 8e6 });
   rec.ondataavailable = e => e.data.size && morceaux.push(e.data);
   rec.onstop = () => {
     enregistre = false; $('exp').disabled = false; $('go').disabled = false;
     const ext = type.includes('mp4') ? 'mp4' : 'webm';
     telecharger(new Blob(morceaux, { type: type.split(';')[0] }), nomBase() + '_soustitres.' + ext);
-    etat(`✅ Vidéo exportée en ${ext.toUpperCase()}.` + (ext === 'webm' ? ' Pour la convertir en MP4, importe-la dans CapCut.' : ''));
+    etat(`✅ Vidéo exportée en ${ext.toUpperCase()}.`);
   };
   enregistre = true; $('exp').disabled = true; $('go').disabled = true;
   vid.pause(); vid.currentTime = 0;
@@ -416,7 +463,7 @@ $('exp').onclick = async () => {
   rec.start(1000); vid.muted = false; vid.play();
   const suivi = () => { if (!enregistre) return; prog(100 * vid.currentTime / vid.duration); etat(`Export en cours… ${dur(vid.currentTime)} / ${dur(vid.duration)}`); if (vid.ended) { rec.stop(); return; } requestAnimationFrame(suivi); };
   suivi();
-};
+}
 
 /* ---------- outils ---------- */
 function decouper(pcm, sr, min, max) {
