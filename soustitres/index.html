@@ -35,7 +35,9 @@ label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
 .styles button{background:#f3f6ff;color:var(--encre);border:2px solid transparent;font-size:13px;padding:10px 6px}
 .styles button.on{border-color:var(--ciel);background:#fff}
 #scene{background:#111;border-radius:14px;display:flex;justify-content:center;align-items:center;min-height:320px;overflow:hidden}
-#ecran{max-width:100%;max-height:72vh;display:block}
+.cadre{position:relative;display:inline-block;line-height:0}
+#vid{max-width:100%;max-height:72vh;display:block}
+#ecran{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #vide{color:#aaa;padding:40px;text-align:center}
 #liste{max-height:420px;overflow:auto;display:grid;gap:6px;margin-top:8px}
 .bloc{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:start;padding:6px;border-radius:8px}
@@ -87,7 +89,7 @@ label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
 </div>
 </section>
 <section style="display:grid;gap:16px;align-content:start">
-<div id="scene"><div id="vide">Importe une vidéo pour commencer</div><canvas id="ecran" hidden></canvas></div>
+<div id="scene"><div id="vide">Importe une vidéo pour commencer</div><div class="cadre" id="cadre" hidden><video id="vid" playsinline></video><canvas id="ecran"></canvas></div></div>
 <div class="ligne"><button id="play" class="sec" disabled>▶ Lecture</button><span class="note" id="temps" style="flex:2">0:00 / 0:00</span></div>
 <div class="carte">
 <h2>Texte des sous-titres <span class="note">(corrige un mot si besoin · entoure un mot d'étoiles, *comme ça*, pour le mettre en valeur)</span></h2>
@@ -95,12 +97,21 @@ label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
 </div>
 </section>
 </main>
-<video id="vid" playsinline hidden></video>
 <script>
 {
 const API = 'https://moses-soustitres.mosesgraphity.workers.dev/';
 const $ = id => document.getElementById(id);
-const vid = $('vid'), cv = $('ecran'), cx = cv.getContext('2d');
+const vid = $('vid'), ov = $('ecran'), ovx = ov.getContext('2d');
+let cv = ov, cx = ovx, rapide = true, sourceCouleur = vid;   // aperçu : calque léger au-dessus de la vidéo
+const petit = document.createElement('canvas'); petit.width = 48; petit.height = 12;
+const ptx = petit.getContext('2d', { willReadFrequently: true });
+function ajuster() {
+  const r = vid.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+  if (!r.width) return;
+  ov.width = Math.round(r.width * d); ov.height = Math.round(r.height * d);
+  dessiner();
+}
+new ResizeObserver(ajuster).observe(vid);
 let fichier = null, mots = [], blocs = [], style = 'tendance', enregistre = false;
 
 try { $('cle').value = localStorage.getItem('mg_cle') || ''; } catch (e) {}
@@ -137,8 +148,8 @@ function charger(f) {
   fichier = f; mots = []; blocs = []; cacheCouleurs.clear();
   vid.src = URL.createObjectURL(f);
   vid.onloadedmetadata = () => {
-    cv.width = vid.videoWidth; cv.height = vid.videoHeight;
-    cv.hidden = false; $('vide').hidden = true;
+    $('cadre').hidden = false; $('vide').hidden = true;
+    requestAnimationFrame(ajuster);
     $('depot').innerHTML = `<b>${esc(f.name)}</b><br><span class="note">${dur(vid.duration)} · ${vid.videoWidth}×${vid.videoHeight} — clique pour changer</span>`;
     $('go').disabled = false; $('play').disabled = false;
     vid.currentTime = 0.01;
@@ -226,13 +237,20 @@ $('liste').oninput = e => {
 $('liste').onclick = e => { if (e.target.dataset.t) { vid.currentTime = +e.target.dataset.t + 0.01; } };
 
 /* ---------- rendu ---------- */
-function dessiner() {
-  if (!cv.width) return;
-  cx.drawImage(vid, 0, 0, cv.width, cv.height);
-  sousTitres(vid.currentTime);
+function dessiner(t) {
+  if (cv !== ov || !ov.width) return;
+  if (typeof t !== 'number') t = vid.currentTime;
+  ovx.clearRect(0, 0, ov.width, ov.height);
+  sousTitres(t);
   $('temps').textContent = `${dur(vid.currentTime)} / ${dur(vid.duration || 0)}`;
 }
-function boucle() { dessiner(); if (!vid.paused && !vid.ended) requestAnimationFrame(boucle); }
+// synchronisé sur chaque image réellement affichée par la vidéo
+function boucle() {
+  if ('requestVideoFrameCallback' in vid) {
+    const cb = (now, m) => { dessiner(m.mediaTime); if (!vid.paused && !vid.ended) vid.requestVideoFrameCallback(cb); };
+    vid.requestVideoFrameCallback(cb);
+  } else { const f = () => { dessiner(); if (!vid.paused && !vid.ended) requestAnimationFrame(f); }; f(); }
+}
 vid.onplay = () => { $('play').textContent = '❚❚ Pause'; boucle(); };
 vid.onpause = vid.onended = () => { $('play').textContent = '▶ Lecture'; dessiner(); };
 $('play').onclick = () => vid.paused ? vid.play() : vid.pause();
@@ -286,7 +304,7 @@ function sousTitres(t) {
         if (p > 0) {
           cx.save();
           cx.font = l.kw ? fKw(tKw) : fSans(base); cx.letterSpacing = l.kw ? '0px' : `${-base * 0.05}px`;
-          cx.globalAlpha = p; cx.filter = p < 1 ? `blur(${(1 - p) * base * 0.18}px)` : 'none';
+          cx.globalAlpha = p; cx.filter = (!rapide && p < 1) ? `blur(${(1 - p) * base * 0.18}px)` : 'none';
           const dy = (1 - p) * base * 0.25;
           cx.shadowColor = 'rgba(0,0,0,.45)'; cx.shadowBlur = base * 0.35; cx.shadowOffsetY = base * 0.05;
           cx.fillStyle = l.kw ? (coul ? coul.cle : (style === 'motcle' ? '#E0101B' : acc)) : (coul ? coul.texte : '#fff');
@@ -357,10 +375,13 @@ const cacheCouleurs = new Map();
 function couleursAuto(i, y, base) {
   if (!$('auto').checked) return null;
   if (cacheCouleurs.has(i)) return cacheCouleurs.get(i);
-  const W = cv.width, H = cv.height, h = Math.min(H, base * 3.5), y0 = Math.max(0, Math.min(H - h, y - h / 2));
-  const d = cx.getImageData(Math.round(W * 0.1), Math.round(y0), Math.round(W * 0.8), Math.round(h)).data;
+  const H = cv.height, h = Math.min(H, base * 3.5), y0 = Math.max(0, Math.min(H - h, y - h / 2));
+  const sw = sourceCouleur === vid ? vid.videoWidth : sourceCouleur.width, sh = sourceCouleur === vid ? vid.videoHeight : sourceCouleur.height;
+  if (!sw || !sh) return null;
+  ptx.drawImage(sourceCouleur, sw * 0.1, sh * y0 / H, sw * 0.8, sh * h / H, 0, 0, 48, 12);
+  const d = ptx.getImageData(0, 0, 48, 12).data;
   let r = 0, g = 0, b = 0, n = 0;
-  for (let k = 0; k < d.length; k += 64) { r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; }
+  for (let k = 0; k < d.length; k += 4) { r += d[k]; g += d[k + 1]; b += d[k + 2]; n++; }
   r /= n; g /= n; b /= n;
   const [hf, sf, lf] = hsl(r, g, b), lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   const clair = lum > 0.62;
@@ -406,6 +427,9 @@ $('exp').onclick = async () => {
   } catch (e) { if (e.name === 'AbortError') return; target = new MB.BufferTarget(); }
   enregistre = true; $('exp').disabled = true; $('go').disabled = true; vid.pause();
   const t0 = Date.now();
+  const ex = document.createElement('canvas'); ex.width = vid.videoWidth; ex.height = vid.videoHeight;
+  const exx = ex.getContext('2d');
+  cv = ex; cx = exx; rapide = false; sourceCouleur = ex;
   try {
     const input = new MB.Input({ source: new MB.BlobSource(fichier), formats: MB.ALL_FORMATS });
     const output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: poignee ? false : 'in-memory' }), target });
@@ -415,12 +439,12 @@ $('exp').onclick = async () => {
       input, output,
       video: {
         codec: 'avc', bitrate: debit, forceTranscode: true,
-        processedWidth: cv.width, processedHeight: cv.height,
+        processedWidth: ex.width, processedHeight: ex.height,
         process: sample => {
-          cx.clearRect(0, 0, cv.width, cv.height);
-          sample.draw(cx, 0, 0, cv.width, cv.height);
+          exx.clearRect(0, 0, ex.width, ex.height);
+          sample.draw(exx, 0, 0, ex.width, ex.height);
           sousTitres(sample.timestamp);
-          return cv;
+          return ex;
         },
       },
     });
@@ -433,37 +457,12 @@ $('exp').onclick = async () => {
     prog(100);
     etat(`✅ Vidéo exportée en MP4 (${(taille / 1048576).toFixed(1)} Mo) en ${dur((Date.now() - t0) / 1000)}.` + (poignee ? ' Fichier enregistré là où tu l\'as choisi.' : ''));
   } catch (err) { etat('❌ Export : ' + (err.message || err), true); }
+  cv = ov; cx = ovx; rapide = true; sourceCouleur = vid;
   enregistre = false; $('exp').disabled = false; $('go').disabled = false;
-  vid.currentTime = vid.currentTime; dessiner();
+  dessiner();
 };
 
-// ancien export, utilisé seulement si le navigateur ne sait pas encoder la vidéo
-async function exportTempsReel() {
-  const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
-  const type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-  if (!type) return etat('❌ Ton navigateur ne permet pas l\'export vidéo. Utilise Chrome sur ordinateur.', true);
-  const flux = cv.captureStream(30);
-  try {
-    const ac = window._ac || (window._ac = new AudioContext());
-    if (!window._srcAudio) { window._srcAudio = ac.createMediaElementSource(vid); window._dest = ac.createMediaStreamDestination(); window._srcAudio.connect(window._dest); window._srcAudio.connect(ac.destination); }
-    await ac.resume();
-    window._dest.stream.getAudioTracks().forEach(t => flux.addTrack(t));
-  } catch (e) {}
-  const morceaux = [], rec = new MediaRecorder(flux, { mimeType: type, videoBitsPerSecond: 8e6 });
-  rec.ondataavailable = e => e.data.size && morceaux.push(e.data);
-  rec.onstop = () => {
-    enregistre = false; $('exp').disabled = false; $('go').disabled = false;
-    const ext = type.includes('mp4') ? 'mp4' : 'webm';
-    telecharger(new Blob(morceaux, { type: type.split(';')[0] }), nomBase() + '_soustitres.' + ext);
-    etat(`✅ Vidéo exportée en ${ext.toUpperCase()}.`);
-  };
-  enregistre = true; $('exp').disabled = true; $('go').disabled = true;
-  vid.pause(); vid.currentTime = 0;
-  await new Promise(r => vid.addEventListener('seeked', r, { once: true }));
-  rec.start(1000); vid.muted = false; vid.play();
-  const suivi = () => { if (!enregistre) return; prog(100 * vid.currentTime / vid.duration); etat(`Export en cours… ${dur(vid.currentTime)} / ${dur(vid.duration)}`); if (vid.ended) { rec.stop(); return; } requestAnimationFrame(suivi); };
-  suivi();
-}
+function exportTempsReel() { etat('❌ L\'export demande Chrome ou Edge à jour sur ordinateur.', true); }
 
 /* ---------- outils ---------- */
 function decouper(pcm, sr, min, max) {
