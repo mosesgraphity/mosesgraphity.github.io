@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sous-titres – MOSES GRAPHITY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Montserrat:wght@600;800;900&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--encre:#0B1F4D;--bleu:#1B3D8F;--ciel:#3E6FF0;--papier:#F5F4F1;--ligne:#d9dce5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--papier);color:var(--encre);font:16px/1.5 Poppins,system-ui,sans-serif}
+header{background:var(--encre);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font:800 20px/1.1 Montserrat,sans-serif;margin:0;letter-spacing:.3px}
+header span{opacity:.7;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:18px 16px 60px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:22px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.carte{background:#fff;border:1px solid var(--ligne);border-radius:14px;padding:16px}
+h2{font:700 15px/1.2 Montserrat,sans-serif;margin:0 0 12px;color:var(--bleu)}
+button,.btn{font:600 15px Poppins,sans-serif;border:0;border-radius:10px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--ciel);color:#fff}
+button.sec{background:#e8ecf7;color:var(--encre)}
+button:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:16px Poppins,sans-serif;border:1px solid var(--ligne);border-radius:8px;padding:8px 10px;width:100%;background:#fff;color:var(--encre)}
+label{font-size:13px;font-weight:600;display:block;margin:10px 0 4px}
+.ligne{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ligne>*{flex:1}
+#depot{border:2px dashed var(--ciel);border-radius:14px;padding:26px 14px;text-align:center;cursor:pointer;background:#f3f6ff}
+#depot b{color:var(--bleu)}
+#etat{font-size:14px;margin-top:10px;min-height:22px}
+.barre{height:8px;background:#e8ecf7;border-radius:6px;overflow:hidden;margin-top:6px}
+.barre i{display:block;height:100%;width:0;background:var(--ciel);transition:width .3s}
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.styles button{background:#f3f6ff;color:var(--encre);border:2px solid transparent;font-size:13px;padding:10px 6px}
+.styles button.on{border-color:var(--ciel);background:#fff}
+#scene{background:#111;border-radius:14px;display:flex;justify-content:center;align-items:center;min-height:320px;overflow:hidden}
+#ecran{max-width:100%;max-height:72vh;display:block}
+#vide{color:#aaa;padding:40px;text-align:center}
+#liste{max-height:420px;overflow:auto;display:grid;gap:6px;margin-top:8px}
+.bloc{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:start;padding:6px;border-radius:8px}
+.bloc.actif{background:#eef2ff}
+.bloc small{font-size:12px;color:#556;cursor:pointer;padding-top:9px}
+.bloc textarea{resize:vertical;min-height:40px;font-size:15px}
+.note{font-size:13px;color:#556}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>MOSES GRAPHITY · Sous-titres</h1><span>Vidéo → transcription mot pour mot → sous-titres animés</span></header>
+<main>
+<section style="display:grid;gap:16px;align-content:start">
+<div class="carte">
+<h2>1. Ta vidéo</h2>
+<label for="cle">Code d'accès</label>
+<input id="cle" type="password" autocomplete="off" placeholder="Code d'accès">
+<div id="depot" style="margin-top:12px"><b>Clique ou dépose ta vidéo ici</b><br><span class="note">MP4, MOV… jusqu'à 10 minutes conseillé</span></div>
+<input id="fichier" type="file" accept="video/*" hidden>
+<div class="ligne" style="margin-top:12px">
+<select id="langue" aria-label="Langue"><option value="fr">Français</option><option value="en">Anglais</option></select>
+<button id="go" disabled>Générer les sous-titres</button>
+</div>
+<div id="etat"></div>
+<div class="barre"><i id="prog"></i></div>
+</div>
+<div class="carte">
+<h2>2. Style</h2>
+<div class="styles" id="styles"></div>
+<div class="ligne">
+<div><label for="pos">Position</label><select id="pos"><option value="0.80">Bas</option><option value="0.62">Centre-bas</option><option value="0.5">Milieu</option><option value="0.18">Haut</option></select></div>
+<div><label for="mots">Mots par ligne</label><select id="mots"><option>2</option><option selected>3</option><option>4</option><option>5</option><option>7</option></select></div>
+</div>
+<div class="ligne">
+<div><label for="taille">Taille</label><input id="taille" type="range" min="60" max="160" value="100"></div>
+<div><label for="accent">Couleur</label><input id="accent" type="color" value="#FFD60A" style="height:44px;padding:4px"></div>
+</div>
+<label style="display:flex;gap:8px;align-items:center"><input id="maj" type="checkbox" style="width:auto"> Tout en majuscules</label>
+</div>
+<div class="carte">
+<h2>3. Exporter</h2>
+<div class="ligne">
+<button id="srt" class="sec" disabled>Fichier .SRT</button>
+<button id="exp" disabled>Vidéo sous-titrée</button>
+</div>
+<p class="note" id="noteexp">L'export vidéo se fait en temps réel : garde cet onglet ouvert pendant toute la durée de la vidéo.</p>
+</div>
+</section>
+<section style="display:grid;gap:16px;align-content:start">
+<div id="scene"><div id="vide">Importe une vidéo pour commencer</div><canvas id="ecran" hidden></canvas></div>
+<div class="ligne"><button id="play" class="sec" disabled>▶ Lecture</button><span class="note" id="temps" style="flex:2">0:00 / 0:00</span></div>
+<div class="carte">
+<h2>Texte des sous-titres <span class="note">(corrige directement un mot si besoin)</span></h2>
+<div id="liste"><p class="note">Les sous-titres apparaîtront ici.</p></div>
+</div>
+</section>
+</main>
+<video id="vid" playsinline hidden></video>
+<script>
+{
+const API = 'https://moses-soustitres.mosesgraphity.workers.dev/';
+const $ = id => document.getElementById(id);
+const vid = $('vid'), cv = $('ecran'), cx = cv.getContext('2d');
+let fichier = null, mots = [], blocs = [], style = 'pop', enregistre = false;
+
+try { $('cle').value = localStorage.getItem('mg_cle') || ''; } catch (e) {}
+$('cle').onchange = () => { try { localStorage.setItem('mg_cle', $('cle').value.trim()); } catch (e) {} };
+
+const STYLES = [
+  { id: 'pop', nom: 'Pop' },
+  { id: 'karaoke', nom: 'Karaoké' },
+  { id: 'elegant', nom: 'Élégant' },
+  { id: 'mot', nom: 'Mot par mot' },
+  { id: 'bandeau', nom: 'Bandeau' },
+  { id: 'neon', nom: 'Néon' },
+];
+$('styles').innerHTML = STYLES.map(s => `<button data-s="${s.id}" class="${s.id === style ? 'on' : ''}">${s.nom}</button>`).join('');
+$('styles').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  style = b.dataset.s;
+  [...$('styles').children].forEach(x => x.classList.toggle('on', x === b));
+  dessiner();
+};
+['pos', 'taille', 'accent', 'maj'].forEach(id => $(id).oninput = dessiner);
+$('mots').onchange = () => { regrouper(); afficherListe(); dessiner(); };
+
+/* ---------- import ---------- */
+$('depot').onclick = () => $('fichier').click();
+$('depot').ondragover = e => e.preventDefault();
+$('depot').ondrop = e => { e.preventDefault(); if (e.dataTransfer.files[0]) charger(e.dataTransfer.files[0]); };
+$('fichier').onchange = e => e.target.files[0] && charger(e.target.files[0]);
+
+function charger(f) {
+  fichier = f; mots = []; blocs = [];
+  vid.src = URL.createObjectURL(f);
+  vid.onloadedmetadata = () => {
+    cv.width = vid.videoWidth; cv.height = vid.videoHeight;
+    cv.hidden = false; $('vide').hidden = true;
+    $('depot').innerHTML = `<b>${esc(f.name)}</b><br><span class="note">${dur(vid.duration)} · ${vid.videoWidth}×${vid.videoHeight} — clique pour changer</span>`;
+    $('go').disabled = false; $('play').disabled = false;
+    vid.currentTime = 0.01;
+  };
+  vid.onseeked = dessiner;
+  afficherListe();
+}
+
+/* ---------- transcription ---------- */
+$('go').onclick = async () => {
+  const cle = $('cle').value.trim();
+  if (!cle) return etat('Entre le code d\'accès.', true);
+  try { localStorage.setItem('mg_cle', cle); } catch (e) {}
+  $('go').disabled = true;
+  try {
+    etat('Extraction du son…'); prog(3);
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const brut = await ac.decodeAudioData(await fichier.arrayBuffer());
+    ac.close();
+    const sr = 16000, n = Math.ceil(brut.duration * sr);
+    const off = new OfflineAudioContext(1, n, sr);
+    const src = off.createBufferSource(); src.buffer = brut; src.connect(off.destination); src.start();
+    const pcm = (await off.startRendering()).getChannelData(0);
+    const morceau = 45 * sr, total = Math.ceil(pcm.length / morceau);
+    mots = [];
+    for (let i = 0; i < total; i++) {
+      etat(`Transcription… partie ${i + 1} sur ${total}`); prog(8 + 88 * i / total);
+      const debut = i * morceau;
+      const r = await fetch(API, { method: 'POST', headers: { 'x-cle': cle, 'x-langue': $('langue').value }, body: wav(pcm.subarray(debut, debut + morceau), sr) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.erreur || ('Erreur ' + r.status));
+      ajouterMots(j, debut / sr);
+    }
+    prog(100);
+    if (!mots.length) throw new Error('Aucune parole détectée dans la vidéo.');
+    regrouper(); afficherListe(); dessiner();
+    etat(`✅ ${mots.length} mots transcrits. Vérifie le texte puis exporte.`);
+    $('srt').disabled = false; $('exp').disabled = false;
+  } catch (err) {
+    etat('❌ ' + err.message, true); prog(0);
+  }
+  $('go').disabled = false;
+};
+
+function ajouterMots(j, t0) {
+  (j.segments || []).forEach(s => {
+    if (s.words && s.words.length) {
+      s.words.forEach(w => { const m = (w.word || '').trim(); if (m) mots.push({ m, a: t0 + w.start, b: t0 + w.end }); });
+    } else {
+      const ws = (s.text || '').trim().split(/\s+/).filter(Boolean), d = (s.end - s.start) / Math.max(ws.length, 1);
+      ws.forEach((m, k) => mots.push({ m, a: t0 + s.start + k * d, b: t0 + s.start + (k + 1) * d }));
+    }
+  });
+}
+
+function regrouper() {
+  const max = +$('mots').value; blocs = []; let cur = null;
+  mots.forEach((w, i) => {
+    const prev = mots[i - 1];
+    const coupe = !cur || cur.mots.length >= max || (prev && w.a - prev.b > 0.7) || (prev && /[.!?…]$/.test(prev.m));
+    if (coupe) { cur = { mots: [] }; blocs.push(cur); }
+    cur.mots.push(w);
+  });
+  blocs.forEach(b => { b.a = b.mots[0].a; b.b = b.mots[b.mots.length - 1].b; });
+}
+
+function afficherListe() {
+  if (!blocs.length) { $('liste').innerHTML = '<p class="note">Les sous-titres apparaîtront ici.</p>'; return; }
+  $('liste').innerHTML = blocs.map((b, i) => `<div class="bloc" data-i="${i}"><small data-t="${b.a}">${hms(b.a)}</small><textarea data-i="${i}" rows="1">${esc(b.mots.map(w => w.m).join(' '))}</textarea></div>`).join('');
+}
+$('liste').oninput = e => {
+  const i = e.target.dataset.i; if (i === undefined) return;
+  const b = blocs[i], ws = e.target.value.trim().split(/\s+/).filter(Boolean), d = (b.b - b.a) / Math.max(ws.length, 1);
+  b.mots = ws.map((m, k) => ({ m, a: b.a + k * d, b: b.a + (k + 1) * d }));
+  mots = blocs.flatMap(x => x.mots);
+  dessiner();
+};
+$('liste').onclick = e => { if (e.target.dataset.t) { vid.currentTime = +e.target.dataset.t + 0.01; } };
+
+/* ---------- rendu ---------- */
+function dessiner() {
+  if (!cv.width) return;
+  cx.drawImage(vid, 0, 0, cv.width, cv.height);
+  sousTitres(vid.currentTime);
+  $('temps').textContent = `${dur(vid.currentTime)} / ${dur(vid.duration || 0)}`;
+}
+function boucle() { dessiner(); if (!vid.paused && !vid.ended) requestAnimationFrame(boucle); }
+vid.onplay = () => { $('play').textContent = '❚❚ Pause'; boucle(); };
+vid.onpause = vid.onended = () => { $('play').textContent = '▶ Lecture'; dessiner(); };
+$('play').onclick = () => vid.paused ? vid.play() : vid.pause();
+
+let blocActif = -1;
+function sousTitres(t) {
+  const i = blocs.findIndex(b => t >= b.a - 0.05 && t <= b.b + 0.25);
+  if (i !== blocActif && !enregistre) {
+    blocActif = i;
+    document.querySelectorAll('.bloc').forEach(el => el.classList.toggle('actif', +el.dataset.i === i));
+  }
+  if (i < 0) return;
+  const b = blocs[i], W = cv.width, H = cv.height;
+  const base = Math.min(W, H) * 0.078 * (+$('taille').value / 100);
+  const y = H * +$('pos').value, acc = $('accent').value, maj = $('maj').checked;
+  const txt = m => maj || style === 'pop' || style === 'mot' ? m.toUpperCase() : m;
+  const actif = b.mots.findIndex(w => t >= w.a && t < w.b + 0.05);
+  cx.save(); cx.textBaseline = 'middle'; cx.lineJoin = 'round';
+
+  if (style === 'mot') {
+    const w = b.mots[Math.max(actif, 0)];
+    if (actif < 0 && t > b.b) { cx.restore(); return; }
+    const p = Math.min(1, (t - w.a) / 0.12), s = 0.8 + 0.2 * p;
+    cx.font = `${base * 1.6 * s}px Anton, Impact, sans-serif`; cx.textAlign = 'center';
+    cx.lineWidth = base * 0.22; cx.strokeStyle = '#000'; cx.strokeText(txt(w.m), W / 2, y);
+    cx.fillStyle = acc; cx.fillText(txt(w.m), W / 2, y);
+    cx.restore(); return;
+  }
+
+  const police = { pop: `900 ${base}px Montserrat`, karaoke: `800 ${base}px Montserrat`, elegant: `600 ${base * 0.9}px Poppins`, bandeau: `700 ${base * 0.85}px Poppins`, neon: `800 ${base}px Montserrat` }[style];
+  cx.font = police + ', sans-serif';
+  const esp = cx.measureText(' ').width, items = b.mots.map(w => ({ w, t: txt(w.m), l: cx.measureText(txt(w.m)).width }));
+  // découpe en lignes si trop large
+  const maxL = W * 0.86, lignes = [[]]; let lw = 0;
+  items.forEach(it => { if (lw + it.l > maxL && lignes[lignes.length - 1].length) { lignes.push([]); lw = 0; } lignes[lignes.length - 1].push(it); lw += it.l + esp; });
+  const hL = base * 1.25, y0 = y - (lignes.length - 1) * hL / 2;
+
+  lignes.forEach((lg, k) => {
+    const largeur = lg.reduce((s, it) => s + it.l, 0) + esp * (lg.length - 1);
+    let x = (W - largeur) / 2; const yy = y0 + k * hL;
+    if (style === 'bandeau') {
+      cx.fillStyle = 'rgba(11,31,77,.82)'; arrondi(x - base * 0.45, yy - hL * 0.5, largeur + base * 0.9, hL, base * 0.25); cx.fill();
+    }
+    lg.forEach(it => {
+      const on = it.w === b.mots[actif], passe = t >= it.w.a;
+      cx.textAlign = 'left';
+      if (style === 'pop') {
+        const s = on ? 1.12 : 1;
+        cx.save(); cx.translate(x + it.l / 2, yy); cx.scale(s, s);
+        cx.lineWidth = base * 0.2; cx.strokeStyle = '#000'; cx.strokeText(it.t, -it.l / 2, 0);
+        cx.fillStyle = on ? acc : '#fff'; cx.fillText(it.t, -it.l / 2, 0); cx.restore();
+      } else if (style === 'karaoke') {
+        if (on) { cx.fillStyle = acc; arrondi(x - base * 0.18, yy - base * 0.62, it.l + base * 0.36, base * 1.24, base * 0.22); cx.fill(); }
+        cx.lineWidth = on ? 0 : base * 0.16; cx.strokeStyle = '#000'; if (!on) cx.strokeText(it.t, x, yy);
+        cx.fillStyle = on ? contraste(acc) : '#fff'; cx.fillText(it.t, x, yy);
+      } else if (style === 'elegant') {
+        cx.shadowColor = 'rgba(0,0,0,.65)'; cx.shadowBlur = base * 0.35; cx.shadowOffsetY = base * 0.06;
+        cx.fillStyle = passe ? '#fff' : 'rgba(255,255,255,.55)'; cx.fillText(it.t, x, yy); cx.shadowColor = 'transparent';
+      } else if (style === 'bandeau') {
+        cx.fillStyle = on ? acc : '#fff'; cx.fillText(it.t, x, yy);
+      } else if (style === 'neon') {
+        cx.shadowColor = acc; cx.shadowBlur = on ? base * 0.9 : base * 0.4;
+        cx.fillStyle = on ? '#fff' : acc; cx.fillText(it.t, x, yy); cx.shadowBlur = 0;
+      }
+      x += it.l + esp;
+    });
+  });
+  cx.restore();
+}
+function arrondi(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h); }
+function contraste(hex) { const n = parseInt(hex.slice(1), 16), l = (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)); return l > 150 ? '#000' : '#fff'; }
+
+/* ---------- exports ---------- */
+$('srt').onclick = () => {
+  const s = blocs.map((b, i) => `${i + 1}\n${srtT(b.a)} --> ${srtT(b.b)}\n${b.mots.map(w => w.m).join(' ')}\n`).join('\n');
+  telecharger(new Blob([s], { type: 'text/plain' }), nomBase() + '.srt');
+};
+
+$('exp').onclick = async () => {
+  if (enregistre) return;
+  const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+  const type = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+  if (!type) return etat('❌ Ton navigateur ne permet pas l\'export vidéo. Utilise Chrome sur ordinateur.', true);
+  const flux = cv.captureStream(30);
+  try {
+    const ac = window._ac || (window._ac = new AudioContext());
+    if (!window._srcAudio) { window._srcAudio = ac.createMediaElementSource(vid); window._dest = ac.createMediaStreamDestination(); window._srcAudio.connect(window._dest); window._srcAudio.connect(ac.destination); }
+    await ac.resume();
+    window._dest.stream.getAudioTracks().forEach(t => flux.addTrack(t));
+  } catch (e) {}
+  const morceaux = [], rec = new MediaRecorder(flux, { mimeType: type, videoBitsPerSecond: 12e6 });
+  rec.ondataavailable = e => e.data.size && morceaux.push(e.data);
+  rec.onstop = () => {
+    enregistre = false; $('exp').disabled = false; $('go').disabled = false;
+    const ext = type.includes('mp4') ? 'mp4' : 'webm';
+    telecharger(new Blob(morceaux, { type: type.split(';')[0] }), nomBase() + '_soustitres.' + ext);
+    etat(`✅ Vidéo exportée en ${ext.toUpperCase()}.` + (ext === 'webm' ? ' Pour la convertir en MP4, importe-la dans CapCut.' : ''));
+  };
+  enregistre = true; $('exp').disabled = true; $('go').disabled = true;
+  vid.pause(); vid.currentTime = 0;
+  await new Promise(r => vid.addEventListener('seeked', r, { once: true }));
+  rec.start(1000); vid.muted = false; vid.play();
+  const suivi = () => { if (!enregistre) return; prog(100 * vid.currentTime / vid.duration); etat(`Export en cours… ${dur(vid.currentTime)} / ${dur(vid.duration)}`); if (vid.ended) { rec.stop(); return; } requestAnimationFrame(suivi); };
+  suivi();
+};
+
+/* ---------- outils ---------- */
+function wav(f32, sr) {
+  const buf = new ArrayBuffer(44 + f32.length * 2), v = new DataView(buf);
+  const s = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  s(0, 'RIFF'); v.setUint32(4, 36 + f32.length * 2, true); s(8, 'WAVE'); s(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true);
+  v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, f32.length * 2, true);
+  for (let i = 0; i < f32.length; i++) { const x = Math.max(-1, Math.min(1, f32[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+function telecharger(blob, nom) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); }
+function nomBase() { return (fichier ? fichier.name.replace(/\.[^.]+$/, '') : 'video'); }
+function etat(t, err) { $('etat').textContent = t; $('etat').style.color = err ? '#c1121f' : ''; }
+function prog(p) { $('prog').style.width = p + '%'; }
+function dur(s) { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+function hms(s) { return dur(s) + '.' + Math.floor((s % 1) * 10); }
+function srtT(s) { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = Math.floor(s % 60), ms = Math.round((s % 1) * 1000); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')},${String(Math.min(ms, 999)).padStart(3, '0')}`; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+window._demo = () => { mots = 'Bonjour à tous, aujourd\'hui je vous montre comment créer un logo professionnel.'.split(' ').map((m, i) => ({ m, a: 0.3 + i * 0.3, b: 0.58 + i * 0.3 })); regrouper(); afficherListe(); dessiner(); };
+document.fonts && document.fonts.ready.then(dessiner);
+}
+</script>
+</body>
+</html>
