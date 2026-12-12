@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Compresseur vidéo – MOSES GRAPHITY</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--encre:#0B1F4D;--bleu:#1B3D8F;--ciel:#3E6FF0;--papier:#F5F4F1;--ligne:#d9dce5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--papier);color:var(--encre);font:16px/1.5 Poppins,system-ui,sans-serif}
+header{background:var(--encre);color:#fff;padding:16px 20px}
+header h1{font:800 20px Montserrat,sans-serif;margin:0}header h1 span{color:var(--ciel)}
+header p{margin:2px 0 0;font-size:14px;opacity:.7}
+main{max-width:720px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:16px}
+.carte{background:#fff;border:1px solid var(--ligne);border-radius:14px;padding:18px}
+h2{font:800 15px Montserrat,sans-serif;margin:0 0 12px;color:var(--bleu)}
+#zone{border:2px dashed var(--ciel);border-radius:14px;padding:32px 14px;text-align:center;cursor:pointer;background:#f3f6ff}
+#zone b{color:var(--bleu)}
+.infos{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px}
+.infos div{background:var(--papier);border-radius:10px;padding:10px 12px}
+.infos small{display:block;font-size:12px;color:#667}
+.infos b{font-size:17px}
+.choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.choix button{background:#f3f6ff;color:var(--encre);border:2px solid transparent;border-radius:12px;padding:12px;text-align:left;cursor:pointer;font:inherit}
+.choix button b{display:block;font-size:15px}
+.choix button small{color:#556;font-size:13px}
+.choix button.on{border-color:var(--ciel);background:#fff}
+label{font-size:13px;font-weight:600;display:block;margin:14px 0 4px}
+select{font:16px Poppins,sans-serif;width:100%;padding:10px;border:1px solid var(--ligne);border-radius:10px;background:#fff;color:var(--encre)}
+.go{display:block;width:100%;background:var(--bleu);color:#fff;border:0;border-radius:12px;padding:16px;font:600 17px Poppins,sans-serif;cursor:pointer;margin-top:16px}
+.go:disabled{opacity:.4;cursor:default}
+.barre{height:10px;background:#e3e8f5;border-radius:6px;overflow:hidden;margin-top:12px}
+.barre i{display:block;height:100%;width:0;background:var(--ciel);transition:width .3s}
+#etat{margin-top:10px;font-size:15px;min-height:24px}
+.estim{margin-top:12px;font-size:15px}
+.estim b{color:var(--bleu)}
+.note{font-size:13px;color:#667}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>MOSES <span>GRAPHITY</span> · Compresseur vidéo</h1><p>Réduire le poids d'une vidéo en gardant une très bonne qualité — tout se fait sur ton ordinateur</p></header>
+<main>
+<div class="carte">
+<h2>1. Ta vidéo</h2>
+<div id="zone"><b>Clique ou dépose ta vidéo ici</b><br><span class="note">MP4, MOV… même très lourde</span></div>
+<input id="f" type="file" accept="video/*" hidden>
+<div class="infos" id="infos" hidden></div>
+</div>
+
+<div class="carte">
+<h2>2. Niveau de compression</h2>
+<div class="choix" id="niveaux"></div>
+<label for="res">Résolution</label>
+<select id="res"><option value="0">Garder l'originale</option><option value="2160">4K (2160p)</option><option value="1440">2K (1440p)</option><option value="1080">Full HD (1080p)</option><option value="720">HD (720p)</option></select>
+<div class="estim" id="estim"></div>
+<button class="go" id="go" disabled>Compresser la vidéo</button>
+<div class="barre"><i id="pr"></i></div>
+<div id="etat"></div>
+<p class="note" id="aide">Utilise Chrome ou Edge sur ordinateur. Garde l'onglet ouvert pendant la compression.</p>
+</div>
+</main>
+<script type="module">
+import { Input, Output, Conversion, ALL_FORMATS, BlobSource, BufferTarget, StreamTarget, Mp4OutputFormat, canEncodeVideo } from 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.4/+esm';
+
+const $ = id => document.getElementById(id);
+// bits par pixel et par image : plus c'est haut, meilleure est la qualité
+const NIVEAUX = [
+  { id: 'max', nom: 'Qualité maximale', txt: 'Presque invisible à l\'œil, gain moyen', bpp: 0.11 },
+  { id: 'equi', nom: 'Équilibré', txt: 'Très bonne qualité, fichier bien plus léger', bpp: 0.07 },
+  { id: 'leger', nom: 'Léger', txt: 'Pour WhatsApp et les réseaux', bpp: 0.045 },
+];
+let niveau = 'equi', fichier = null, info = null;
+
+$('niveaux').innerHTML = NIVEAUX.map(n => `<button data-n="${n.id}" class="${n.id === niveau ? 'on' : ''}"><b>${n.nom}</b><small>${n.txt}</small></button>`).join('');
+$('niveaux').onclick = e => { const b = e.target.closest('button'); if (!b) return; niveau = b.dataset.n; [...$('niveaux').children].forEach(x => x.classList.toggle('on', x === b)); estimer(); };
+$('res').onchange = estimer;
+
+$('zone').onclick = () => $('f').click();
+$('zone').ondragover = e => e.preventDefault();
+$('zone').ondrop = e => { e.preventDefault(); e.dataTransfer.files[0] && charger(e.dataTransfer.files[0]); };
+$('f').onchange = () => $('f').files[0] && charger($('f').files[0]);
+
+const T = n => n > 1073741824 ? (n / 1073741824).toFixed(2) + ' Go' : (n / 1048576).toFixed(1) + ' Mo';
+const D = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const etat = (t, err) => { $('etat').textContent = t; $('etat').style.color = err ? '#c1121f' : ''; };
+
+async function charger(f) {
+  fichier = f; info = null; $('go').disabled = true; $('pr').style.width = '0';
+  etat('Analyse de la vidéo…');
+  try {
+    const input = new Input({ source: new BlobSource(f), formats: ALL_FORMATS });
+    const v = await input.getPrimaryVideoTrack();
+    if (!v) throw new Error('Aucune piste vidéo trouvée dans ce fichier.');
+    const duree = await input.computeDuration();
+    const stats = await v.computePacketStats(120);
+    info = { w: v.displayWidth, h: v.displayHeight, duree, fps: stats.averagePacketRate || 30 };
+    $('zone').innerHTML = `<b>${esc(f.name)}</b><br><span class="note">Clique pour changer de vidéo</span>`;
+    $('infos').hidden = false;
+    $('infos').innerHTML = `<div><small>Poids</small><b>${T(f.size)}</b></div><div><small>Résolution</small><b>${info.w}×${info.h}</b></div><div><small>Durée</small><b>${D(duree)}</b></div><div><small>Débit actuel</small><b>${(f.size * 8 / duree / 1e6).toFixed(1)} Mb/s</b></div>`;
+    etat(''); estimer(); $('go').disabled = false;
+  } catch (e) { etat('❌ ' + e.message, true); }
+}
+
+function cible() {
+  const court = Math.min(info.w, info.h), r = +$('res').value;
+  let w = info.w, h = info.h;
+  if (r && r < court) { const k = r / court; w = Math.round(info.w * k / 2) * 2; h = Math.round(info.h * k / 2) * 2; }
+  const n = NIVEAUX.find(x => x.id === niveau);
+  const fps = Math.min(info.fps, 60);
+  let debit = Math.round(w * h * fps * n.bpp);
+  const actuel = fichier.size * 8 / info.duree;
+  const plafond = actuel * 0.85;              // jamais plus lourd que l'original
+  if (debit > plafond) debit = Math.round(plafond);
+  return { w, h, debit, redim: w !== info.w };
+}
+
+function estimer() {
+  if (!info) return;
+  const c = cible();
+  const taille = (c.debit + 160000) * info.duree / 8;
+  const gain = Math.max(0, 100 - taille / fichier.size * 100);
+  $('estim').innerHTML = `Résultat estimé : <b>${T(taille)}</b> au lieu de ${T(fichier.size)} (<b>−${gain.toFixed(0)} %</b>) · ${c.w}×${c.h} · ${(c.debit / 1e6).toFixed(1)} Mb/s`;
+}
+
+$('go').onclick = async () => {
+  if (!fichier || !info) return;
+  if (!window.VideoEncoder) return etat('❌ Ce navigateur ne peut pas compresser. Utilise Chrome ou Edge sur ordinateur.', true);
+  if (!(await canEncodeVideo('avc'))) return etat('❌ L\'encodage H.264 n\'est pas disponible dans ce navigateur. Utilise Chrome à jour.', true);
+  const c = cible();
+  const nom = fichier.name.replace(/\.[^.]+$/, '') + '_compresse.mp4';
+  let target, poignee = null;
+  try {
+    if (window.showSaveFilePicker) {
+      poignee = await window.showSaveFilePicker({ suggestedName: nom, types: [{ description: 'Vidéo MP4', accept: { 'video/mp4': ['.mp4'] } }] });
+      target = new StreamTarget(await poignee.createWritable(), { chunked: true });
+    } else target = new BufferTarget();
+  } catch (e) { if (e.name === 'AbortError') return; target = new BufferTarget(); }
+
+  $('go').disabled = true; $('pr').style.width = '0';
+  const t0 = Date.now();
+  try {
+    const input = new Input({ source: new BlobSource(fichier), formats: ALL_FORMATS });
+    const output = new Output({ format: new Mp4OutputFormat({ fastStart: poignee ? false : 'in-memory' }), target });
+    const conv = await Conversion.init({
+      input, output,
+      video: { codec: 'avc', bitrate: c.debit, ...(c.redim ? { width: c.w, height: c.h, fit: 'fill' } : {}), forceTranscode: true },
+    });
+    if (conv.discardedTracks.some(d => d.track.type === 'audio')) etat('⚠️ Le son de cette vidéo ne peut pas être converti ici : la vidéo sortira sans son.', true);
+    if (!conv.isValid) throw new Error('Conversion impossible : ' + conv.discardedTracks.map(d => d.reason).join(', '));
+    conv.onProgress = p => {
+      $('pr').style.width = (p * 100).toFixed(1) + '%';
+      const ecoule = (Date.now() - t0) / 1000, reste = p > 0.02 ? ecoule * (1 - p) / p : 0;
+      etat(`Compression… ${(p * 100).toFixed(0)} %` + (reste ? ` · environ ${D(reste)} restantes` : ''));
+    };
+    await conv.execute();
+    let taille;
+    if (poignee) { taille = (await poignee.getFile()).size; }
+    else {
+      const blob = new Blob([target.buffer], { type: 'video/mp4' }); taille = blob.size;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click(); a.remove();
+    }
+    $('pr').style.width = '100%';
+    etat(`✅ Terminé en ${D((Date.now() - t0) / 1000)} : ${T(taille)} au lieu de ${T(fichier.size)} (−${Math.max(0, 100 - taille / fichier.size * 100).toFixed(0)} %).` + (poignee ? ' Fichier enregistré là où tu l\'as choisi.' : ' Le fichier est dans tes téléchargements.'));
+  } catch (e) { etat('❌ ' + (e.message || e), true); }
+  $('go').disabled = false;
+};
+</script>
+</body>
+</html>
