@@ -1,5 +1,5 @@
 // MG Compresseur : fonctionne hors ligne une fois installé (rien n'est envoyé sur internet)
-const V = 'mg-compresseur-v3';
+const V = 'mg-compresseur-v4';
 const FICHIERS = ['./', './index.html', './mediabunny.min.mjs', './manifest.webmanifest', './icone-192.png', './icone-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FICHIERS))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== V).map(n => caches.delete(n))))); self.clients.claim(); });
