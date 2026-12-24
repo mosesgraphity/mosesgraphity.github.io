@@ -94,7 +94,7 @@ select{font:16px Poppins,sans-serif;width:100%;padding:10px;border:1px solid var
 </section>
 </main>
 <script type="module">
-import { Input, Output, Conversion, ALL_FORMATS, BlobSource, BufferTarget, StreamTarget, Mp4OutputFormat, canEncodeVideo } from './mediabunny.min.mjs';
+import { Input, Output, Conversion, ALL_FORMATS, BlobSource, BufferTarget, StreamTarget, Mp4OutputFormat, canEncodeVideo, VideoSample } from './mediabunny.min.mjs';
 
 const $ = id => document.getElementById(id);
 const T = n => n > 1073741824 ? (n / 1073741824).toFixed(2) + ' Go' : n > 1048576 ? (n / 1048576).toFixed(1) + ' Mo' : Math.round(n / 1024) + ' Ko';
@@ -177,6 +177,60 @@ function estimer() {
   } else { av.hidden = true; $('go').disabled = false; }
 }
 
+
+/* Redimensionnement sans toucher aux couleurs : on réduit directement les plans YUV de la vidéo
+   (aucun passage par le RVB) et on garde exactement l'espace colorimétrique de l'original. */
+function poids(src, dst) {           // moyenne par surface (anti-crénelage), séparable
+  const k = src / dst, L = [];
+  for (let o = 0; o < dst; o++) {
+    const a = o * k, b = a + k, i0 = Math.floor(a), i1 = Math.min(src, Math.ceil(b)), w = [];
+    for (let i = i0; i < i1; i++) w.push(Math.min(b, i + 1) - Math.max(a, i));
+    const t = w.reduce((x, y) => x + y, 0); L.push([i0, w.map(x => x / t)]);
+  }
+  return L;
+}
+function reduirePlan(src, sw, sh, sstride, step, off, dst, dw, dh, PX, PY, tmp) {
+  for (let y = 0; y < sh; y++) { const r = y * sstride + off;
+    for (let x = 0; x < dw; x++) { const [i0, w] = PX[x]; let v = 0; for (let k = 0; k < w.length; k++) v += src[r + (i0 + k) * step] * w[k]; tmp[y * dw + x] = v; } }
+  for (let y = 0; y < dh; y++) { const [i0, w] = PY[y];
+    for (let x = 0; x < dw; x++) { let v = 0; for (let k = 0; k < w.length; k++) v += tmp[(i0 + k) * dw + x] * w[k]; dst[y * dw + x] = v + 0.5; } }
+}
+function redimensionneur(w, h) {
+  let canvasRepli = null, cache = null;
+  const cw = w >> 1, ch = h >> 1, out = new Uint8Array(w * h + 2 * cw * ch);
+  return sample => {
+    const fr = sample.toVideoFrame(), fmt = fr.format;
+    if (fmt !== 'I420' && fmt !== 'NV12' && fmt !== 'I420A') {      // vidéos 10 bits (HDR) : repli par le canevas
+      fr.close();
+      if (!canvasRepli) { canvasRepli = new OffscreenCanvas(w, h); canvasRepli.getContext('2d').imageSmoothingQuality = 'high'; }
+      const c = canvasRepli.getContext('2d'); sample.draw(c, 0, 0, w, h); return canvasRepli;
+    }
+    const sw = fr.codedWidth, sh = fr.codedHeight, vr = fr.visibleRect || { x: 0, y: 0, width: sw, height: sh };
+    const data = new Uint8Array(fr.allocationSize());
+    return fr.copyTo(data).then(layout => {
+      const W = vr.width, H = vr.height, cs = fr.colorSpace, ts = fr.timestamp, du = fr.duration;
+      fr.close();
+      if (!cache || cache.W !== W) cache = { W, PXy: poids(W, w), PYy: poids(H, h), PXc: poids(W >> 1, cw), PYc: poids(H >> 1, ch), tmp: new Float32Array(Math.max(H * w, H * cw)) };
+      const Y = layout[0], ox = vr.x, oy = vr.y;
+      reduirePlan(data, W, H, Y.stride, 1, Y.offset + oy * Y.stride + ox, out.subarray(0, w * h), w, h, cache.PXy, cache.PYy, cache.tmp);
+      const cox = ox >> 1, coy = oy >> 1;
+      if (fmt === 'NV12') {
+        const C = layout[1], base = C.offset + coy * C.stride + cox * 2;
+        reduirePlan(data, W >> 1, H >> 1, C.stride, 2, base, out.subarray(w * h, w * h + cw * ch), cw, ch, cache.PXc, cache.PYc, cache.tmp);
+        reduirePlan(data, W >> 1, H >> 1, C.stride, 2, base + 1, out.subarray(w * h + cw * ch), cw, ch, cache.PXc, cache.PYc, cache.tmp);
+      } else {
+        const U = layout[1], V = layout[2];
+        reduirePlan(data, W >> 1, H >> 1, U.stride, 1, U.offset + coy * U.stride + cox, out.subarray(w * h, w * h + cw * ch), cw, ch, cache.PXc, cache.PYc, cache.tmp);
+        reduirePlan(data, W >> 1, H >> 1, V.stride, 1, V.offset + coy * V.stride + cox, out.subarray(w * h + cw * ch), cw, ch, cache.PXc, cache.PYc, cache.tmp);
+      }
+      const init = { format: 'I420', codedWidth: w, codedHeight: h, timestamp: ts, duration: du ?? undefined };
+      const c = cs ? cs.toJSON() : null;
+      if (c && (c.matrix || c.primaries || c.transfer || c.fullRange !== null)) init.colorSpace = c;
+      return new VideoSample(new VideoFrame(out, init));
+    });
+  };
+}
+
 $('go').onclick = async () => {
   if (!fichier || !info) return;
   if (!window.VideoEncoder) return etat('❌ Ce navigateur ne peut pas compresser. Utilise Chrome ou Edge à jour.', true);
@@ -200,7 +254,7 @@ $('go').onclick = async () => {
       input, output,
       video: {
         codec: 'avc', bitrate: c.debit, keyFrameInterval: 2,
-        ...(c.redim ? { width: c.w, height: c.h, fit: 'fill' } : {}), ...(c.fpsChange ? { frameRate: c.fps } : {}), forceTranscode: true,
+        ...(c.redim ? { processedWidth: c.w, processedHeight: c.h, process: redimensionneur(c.w, c.h) } : {}), ...(c.fpsChange ? { frameRate: c.fps } : {}), forceTranscode: true,
       },
     });
     if (conv.discardedTracks.some(d => d.track.type === 'audio')) etat('⚠️ Le son de cette vidéo ne peut pas être converti ici : la vidéo sortira sans son.', true);
