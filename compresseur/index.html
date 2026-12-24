@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0B1F4D">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MG Compresseur">
 <title>Compresseur vidéo et images – MOSES GRAPHITY</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -54,7 +60,7 @@ select{font:16px Poppins,sans-serif;width:100%;padding:10px;border:1px solid var
 </style>
 </head>
 <body>
-<header><h1>MOSES <span>GRAPHITY</span> · Compresseur</h1><p>Vidéos et images plus légères, sans perte visible — tout se fait sur ton appareil</p></header>
+<header><button id="installer" hidden style="float:right;background:var(--ciel);color:#fff;border:0;border-radius:10px;padding:8px 14px;font:600 14px Poppins,sans-serif;cursor:pointer">📲 Installer l'appli</button><h1>MOSES <span>GRAPHITY</span> · Compresseur</h1><p>Vidéos et images plus légères, sans perte visible — tout se fait sur ton appareil</p></header>
 <main>
 <div class="onglets" id="onglets"><button data-t="video" class="on">🎬 Vidéo</button><button data-t="images">🖼️ Images</button></div>
 
@@ -68,14 +74,16 @@ select{font:16px Poppins,sans-serif;width:100%;padding:10px;border:1px solid var
 <div class="carte" style="margin-top:16px">
 <h2>2. Usage</h2>
 <div class="choix" id="niveaux"></div>
+<label for="fmt">Format</label>
+<select id="fmt"><option value="avc">H.264 · lisible partout</option><option value="av1" disabled>AV1 · 40 % plus léger (pas WhatsApp)</option></select>
 <label for="res">Résolution</label>
-<select id="res"><option value="auto">Auto (1080p maximum, idéal sur téléphone)</option><option value="0">Garder l'originale</option><option value="2160">4K (2160p)</option><option value="1440">2K (1440p)</option><option value="1080">Full HD (1080p)</option><option value="720">HD (720p)</option></select>
+<select id="res"><option value="auto">Auto (recommandé)</option><option value="0">Garder l'originale</option><option value="2160">4K (2160p)</option><option value="1440">2K (1440p)</option><option value="1080">Full HD (1080p)</option><option value="720">HD (720p)</option></select>
 <div class="estim" id="estim"></div>
 <div class="avert" id="avert" hidden></div>
 <button class="go" id="go" disabled>Compresser la vidéo</button>
 <div class="barre"><i id="pr"></i></div>
 <div id="etat"></div>
-<p class="note">Utilise Chrome ou Edge à jour. Garde l'onglet ouvert pendant la compression.</p>
+<p class="note">AV1 : même qualité pour un fichier bien plus léger, lisible sur PC et téléphones récents, mais pas sur WhatsApp. Utilise Chrome ou Edge à jour. Garde l'onglet ouvert pendant la compression.</p>
 </div>
 </section>
 
@@ -111,14 +119,15 @@ $('onglets').onclick = e => { const b = e.target.closest('button'); if (!b) retu
 /* ================= VIDÉO ================= */
 // bpp = bits par pixel et par image (H.264, débit variable)
 const NIVEAUX = [
-  { id: 'max', nom: 'Qualité maximale', txt: 'Aucune perte visible', bpp: 0.12 },
+  { id: 'max', nom: 'Qualité maximale', txt: 'Au plus proche de l\'original', bpp: 0.18, garde: true },
   { id: 'equi', nom: 'Équilibré', txt: 'Très net, bien plus léger', bpp: 0.085 },
   { id: 'statut', nom: 'Statut / réseaux', txt: 'WhatsApp, Facebook, TikTok', bpp: 0.08, res: 1080, fps: 30 },
   { id: 'leger', nom: 'Léger', txt: 'Le plus petit fichier', bpp: 0.06 },
 ];
 let niveau = 'equi', fichier = null, info = null;
-choix($('niveaux'), NIVEAUX, niveau, n => { niveau = n; estimer(); });
-$('res').onchange = estimer;
+choix($('niveaux'), NIVEAUX, niveau, n => { niveau = n; if (n === 'statut') $('fmt').value = 'avc'; estimer(); });
+$('res').onchange = estimer; $('fmt').onchange = estimer;
+canEncodeVideo('av1').then(ok => { if (ok) $('fmt').options[1].disabled = false; else $('fmt').options[1].textContent += ' — indisponible ici'; });
 $('zone').onclick = () => $('f').click();
 $('zone').ondragover = e => e.preventDefault();
 $('zone').ondrop = e => { e.preventDefault(); e.dataTransfer.files[0] && charger(e.dataTransfer.files[0]); };
@@ -148,7 +157,7 @@ async function charger(f) {
 function cible() {
   const n = NIVEAUX.find(x => x.id === niveau);
   const court = Math.min(info.w, info.h);
-  let r = $('res').value; r = r === 'auto' ? 1080 : +r;
+  let r = $('res').value; r = r === 'auto' ? (n.garde ? 0 : 1080) : +r;
   if (n.res && (!r || r > n.res)) r = n.res;
   let w = info.w, h = info.h;
   if (r && r < court) { const k = r / court; w = Math.round(info.w * k / 2) * 2; h = Math.round(info.h * k / 2) * 2; }
@@ -156,7 +165,9 @@ function cible() {
   let debit = Math.round(w * h * fps * n.bpp);
   // l'original contient déjà une certaine quantité de détails : on ne dépasse jamais 90 % de son débit
   // (ramené à la nouvelle taille d'image si on réduit la résolution)
-  const plafond = info.vid * Math.pow((w * h) / (info.w * info.h), 0.75) * (fps / info.fps) * 0.9;
+  const av1 = $('fmt').value === 'av1';
+  if (av1) debit = Math.round(debit * 0.62);   // AV1 : même qualité pour ~40 % de débit en moins
+  const plafond = info.vid * Math.pow((w * h) / (info.w * info.h), 0.75) * (fps / info.fps) * (av1 ? 0.6 : 0.92);
   const limite = debit > plafond;
   if (limite) debit = Math.round(plafond);
   return { w, h, fps, debit, redim: w !== info.w, fpsChange: fps < info.fps, limite };
@@ -167,12 +178,12 @@ function estimer() {
   const c = cible();
   const taille = (c.debit + info.audio) * info.duree / 8 + 50000;
   const gain = 100 - taille / fichier.size * 100;
-  $('estim').innerHTML = `Résultat estimé : <b>${T(taille)}</b> au lieu de ${T(fichier.size)} (<b>−${Math.max(0, gain).toFixed(0)} %</b>) · ${c.w}×${c.h} · ${c.fps} i/s · ${(c.debit / 1e6).toFixed(1)} Mb/s`;
+  $('estim').innerHTML = `Résultat estimé : <b>${T(taille)}</b> au lieu de ${T(fichier.size)} (<b>−${Math.max(0, gain).toFixed(0)} %</b>) · ${c.w}×${c.h} · ${c.fps} i/s · ${(c.debit / 1e6).toFixed(1)} Mb/s · ${$('fmt').value === 'av1' ? 'AV1' : 'H.264'}`;
   const av = $('avert');
   if (gain < 12) {
     av.hidden = false;
     av.innerHTML = `<b>Cette vidéo est déjà très bien compressée</b> (${(info.vid / 1e6).toFixed(1)} Mb/s). La recompresser à cette taille d'image ne ferait presque pas gagner de place et ferait perdre de la netteté.` +
-      (Math.min(info.w, info.h) > 720 ? ` Pour l'alléger, choisis une résolution plus petite (1080p ou 720p) : sur téléphone, la différence ne se voit pas.` : ` Elle est déjà prête à être envoyée telle quelle.`);
+      ($('fmt').value !== 'av1' && !$('fmt').options[1].disabled ? ` Pour l'alléger sans perdre en qualité, choisis le format <b>AV1</b> (si la vidéo n'est pas pour WhatsApp)` : '') + (Math.min(info.w, info.h) > 720 ? `${$('fmt').value !== 'av1' && !$('fmt').options[1].disabled ? ', ou' : ' Pour l\'alléger,'} une résolution plus petite (1080p ou 720p) : sur téléphone, la différence ne se voit pas.` : ` Elle est déjà prête à être envoyée telle quelle.`);
     $('go').disabled = true;
   } else { av.hidden = true; $('go').disabled = false; }
 }
@@ -234,9 +245,10 @@ function redimensionneur(w, h) {
 $('go').onclick = async () => {
   if (!fichier || !info) return;
   if (!window.VideoEncoder) return etat('❌ Ce navigateur ne peut pas compresser. Utilise Chrome ou Edge à jour.', true);
-  if (!(await canEncodeVideo('avc'))) return etat('❌ L\'encodage H.264 n\'est pas disponible dans ce navigateur. Utilise Chrome à jour.', true);
+  const codec = $('fmt').value;
+  if (!(await canEncodeVideo(codec))) return etat('❌ Ce format n\'est pas disponible dans ce navigateur. Utilise Chrome à jour.', true);
   const c = cible();
-  const nom = fichier.name.replace(/\.[^.]+$/, '') + (niveau === 'statut' ? '_statut.mp4' : '_compresse.mp4');
+  const nom = fichier.name.replace(/\.[^.]+$/, '') + (niveau === 'statut' ? '_statut' : '_compresse') + (codec === 'av1' ? '_AV1' : '') + '.mp4';
   let target, poignee = null;
   try {
     if (window.showSaveFilePicker) {
@@ -253,7 +265,7 @@ $('go').onclick = async () => {
     const conv = await Conversion.init({
       input, output,
       video: {
-        codec: 'avc', bitrate: c.debit, keyFrameInterval: 2,
+        codec, bitrate: c.debit, keyFrameInterval: 2,
         ...(c.redim ? { processedWidth: c.w, processedHeight: c.h, process: redimensionneur(c.w, c.h) } : {}), ...(c.fpsChange ? { frameRate: c.fps } : {}), forceTranscode: true,
       },
     });
@@ -325,6 +337,11 @@ async function traiter() {
   $('tout').hidden = resultats.length < 2;
 }
 $('tout').onclick = async () => { for (const r of resultats) { const a = document.createElement('a'); a.href = r.url; a.download = r.nom; document.body.appendChild(a); a.click(); a.remove(); await new Promise(z => setTimeout(z, 350)); } };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+let invite = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; $('installer').hidden = false; });
+$('installer').onclick = async () => { if (!invite) return; invite.prompt(); await invite.userChoice; invite = null; $('installer').hidden = true; };
+addEventListener('appinstalled', () => { $('installer').hidden = true; });
 window._test = { charger, cible, NIVEAUX, setNiveau: n => { niveau = n; estimer(); }, ajouter };
 </script>
 </body>
