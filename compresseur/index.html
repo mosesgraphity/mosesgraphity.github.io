@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Compresseur vidéo – MOSES GRAPHITY</title>
+<title>Compresseur vidéo et images – MOSES GRAPHITY</title>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--encre:#0B1F4D;--bleu:#1B3D8F;--ciel:#3E6FF0;--papier:#F5F4F1;--ligne:#d9dce5}
@@ -38,100 +38,151 @@ select{font:16px Poppins,sans-serif;width:100%;padding:10px;border:1px solid var
 .estim b{color:var(--bleu)}
 .note{font-size:13px;color:#667}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.onglets{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#e3e8f5;padding:5px;border-radius:14px}
+.onglets button{border:0;background:transparent;border-radius:10px;padding:11px;font:600 15px Poppins,sans-serif;color:var(--encre);cursor:pointer}
+.onglets button.on{background:#fff;color:var(--bleu);box-shadow:0 1px 4px rgba(11,31,77,.12)}
+.avert{background:#fff4e5;border:1px solid #f3c27a;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14px}
+.ok{color:#0a7a3d}
+.zone{border:2px dashed var(--ciel);border-radius:14px;padding:32px 14px;text-align:center;cursor:pointer;background:#f3f6ff}
+.zone b{color:var(--bleu)}
+.liste{display:grid;gap:10px;margin-top:14px}
+.img{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;background:var(--papier);border-radius:10px;padding:8px}
+.img img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#ddd}
+.img small{display:block;color:#667;font-size:12.5px}
+.img a{background:var(--bleu);color:#fff;text-decoration:none;border-radius:9px;padding:8px 12px;font-size:14px;font-weight:600;white-space:nowrap}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header><h1>MOSES <span>GRAPHITY</span> · Compresseur vidéo</h1><p>Réduire le poids d'une vidéo en gardant une très bonne qualité — tout se fait sur ton ordinateur</p></header>
+<header><h1>MOSES <span>GRAPHITY</span> · Compresseur</h1><p>Vidéos et images plus légères, sans perte visible — tout se fait sur ton appareil</p></header>
 <main>
+<div class="onglets" id="onglets"><button data-t="video" class="on">🎬 Vidéo</button><button data-t="images">🖼️ Images</button></div>
+
+<section id="t-video">
 <div class="carte">
 <h2>1. Ta vidéo</h2>
-<div id="zone"><b>Clique ou dépose ta vidéo ici</b><br><span class="note">MP4, MOV… même très lourde</span></div>
+<div id="zone" class="zone"><b>Clique ou dépose ta vidéo ici</b><br><span class="note">MP4, MOV… même très lourde</span></div>
 <input id="f" type="file" accept="video/*" hidden>
 <div class="infos" id="infos" hidden></div>
 </div>
-
-<div class="carte">
-<h2>2. Niveau de compression</h2>
+<div class="carte" style="margin-top:16px">
+<h2>2. Usage</h2>
 <div class="choix" id="niveaux"></div>
 <label for="res">Résolution</label>
-<select id="res"><option value="0">Garder l'originale</option><option value="2160">4K (2160p)</option><option value="1440">2K (1440p)</option><option value="1080">Full HD (1080p)</option><option value="720">HD (720p)</option></select>
+<select id="res"><option value="auto">Auto (1080p maximum, idéal sur téléphone)</option><option value="0">Garder l'originale</option><option value="2160">4K (2160p)</option><option value="1440">2K (1440p)</option><option value="1080">Full HD (1080p)</option><option value="720">HD (720p)</option></select>
 <div class="estim" id="estim"></div>
+<div class="avert" id="avert" hidden></div>
 <button class="go" id="go" disabled>Compresser la vidéo</button>
 <div class="barre"><i id="pr"></i></div>
 <div id="etat"></div>
-<p class="note" id="aide">Utilise Chrome ou Edge sur ordinateur. Garde l'onglet ouvert pendant la compression.</p>
+<p class="note">Utilise Chrome ou Edge à jour. Garde l'onglet ouvert pendant la compression.</p>
 </div>
+</section>
+
+<section id="t-images" hidden>
+<div class="carte">
+<h2>1. Tes images</h2>
+<div id="zi" class="zone"><b>Clique ou dépose tes images ici</b><br><span class="note">JPG, PNG, WebP… plusieurs à la fois</span></div>
+<input id="fi" type="file" accept="image/*" multiple hidden>
+</div>
+<div class="carte" style="margin-top:16px">
+<h2>2. Usage</h2>
+<div class="choix" id="niv-i"></div>
+<div class="liste" id="liste"></div>
+<button class="go" id="tout" hidden>Tout télécharger</button>
+</div>
+</section>
 </main>
 <script type="module">
 import { Input, Output, Conversion, ALL_FORMATS, BlobSource, BufferTarget, StreamTarget, Mp4OutputFormat, canEncodeVideo } from './mediabunny.min.mjs';
 
 const $ = id => document.getElementById(id);
-// bits par pixel et par image : plus c'est haut, meilleure est la qualité
+const T = n => n > 1073741824 ? (n / 1073741824).toFixed(2) + ' Go' : n > 1048576 ? (n / 1048576).toFixed(1) + ' Mo' : Math.round(n / 1024) + ' Ko';
+const D = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const choix = (el, liste, actif, cb) => {
+  el.innerHTML = liste.map(n => `<button data-n="${n.id}" class="${n.id === actif ? 'on' : ''}"><b>${n.nom}</b><small>${n.txt}</small></button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; [...el.children].forEach(x => x.classList.toggle('on', x === b)); cb(b.dataset.n); };
+};
+$('onglets').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  [...$('onglets').children].forEach(x => x.classList.toggle('on', x === b));
+  $('t-video').hidden = b.dataset.t !== 'video'; $('t-images').hidden = b.dataset.t !== 'images'; };
+
+/* ================= VIDÉO ================= */
+// bpp = bits par pixel et par image (H.264, débit variable)
 const NIVEAUX = [
-  { id: 'max', nom: 'Qualité maximale', txt: 'Presque invisible à l\'œil, gain moyen', bpp: 0.11 },
-  { id: 'equi', nom: 'Équilibré', txt: 'Très bonne qualité, fichier bien plus léger', bpp: 0.07 },
-  { id: 'leger', nom: 'Léger', txt: 'Pour WhatsApp et les réseaux', bpp: 0.045 },
+  { id: 'max', nom: 'Qualité maximale', txt: 'Aucune perte visible', bpp: 0.12 },
+  { id: 'equi', nom: 'Équilibré', txt: 'Très net, bien plus léger', bpp: 0.085 },
+  { id: 'statut', nom: 'Statut / réseaux', txt: 'WhatsApp, Facebook, TikTok', bpp: 0.08, res: 1080, fps: 30 },
+  { id: 'leger', nom: 'Léger', txt: 'Le plus petit fichier', bpp: 0.06 },
 ];
 let niveau = 'equi', fichier = null, info = null;
-
-$('niveaux').innerHTML = NIVEAUX.map(n => `<button data-n="${n.id}" class="${n.id === niveau ? 'on' : ''}"><b>${n.nom}</b><small>${n.txt}</small></button>`).join('');
-$('niveaux').onclick = e => { const b = e.target.closest('button'); if (!b) return; niveau = b.dataset.n; [...$('niveaux').children].forEach(x => x.classList.toggle('on', x === b)); estimer(); };
+choix($('niveaux'), NIVEAUX, niveau, n => { niveau = n; estimer(); });
 $('res').onchange = estimer;
-
 $('zone').onclick = () => $('f').click();
 $('zone').ondragover = e => e.preventDefault();
 $('zone').ondrop = e => { e.preventDefault(); e.dataTransfer.files[0] && charger(e.dataTransfer.files[0]); };
 $('f').onchange = () => $('f').files[0] && charger($('f').files[0]);
-
-const T = n => n > 1073741824 ? (n / 1073741824).toFixed(2) + ' Go' : (n / 1048576).toFixed(1) + ' Mo';
-const D = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const etat = (t, err) => { $('etat').textContent = t; $('etat').style.color = err ? '#c1121f' : ''; };
 
 async function charger(f) {
-  fichier = f; info = null; $('go').disabled = true; $('pr').style.width = '0';
+  fichier = f; info = null; $('go').disabled = true; $('pr').style.width = '0'; $('avert').hidden = true;
   etat('Analyse de la vidéo…');
   try {
     const input = new Input({ source: new BlobSource(f), formats: ALL_FORMATS });
     const v = await input.getPrimaryVideoTrack();
     if (!v) throw new Error('Aucune piste vidéo trouvée dans ce fichier.');
     const duree = await input.computeDuration();
-    const stats = await v.computePacketStats(120);
-    info = { w: v.displayWidth, h: v.displayHeight, duree, fps: stats.averagePacketRate || 30 };
+    const stats = await v.computePacketStats(150);
+    const a = await input.getPrimaryAudioTrack();
+    let audio = 0; if (a) { try { audio = (await a.computePacketStats(150)).averageBitrate || 128000; } catch { audio = 128000; } }
+    const vid = Math.max(100000, f.size * 8 / duree - audio);
+    info = { w: v.displayWidth, h: v.displayHeight, duree, fps: Math.round(stats.averagePacketRate || 30), vid, audio };
     $('zone').innerHTML = `<b>${esc(f.name)}</b><br><span class="note">Clique pour changer de vidéo</span>`;
     $('infos').hidden = false;
-    $('infos').innerHTML = `<div><small>Poids</small><b>${T(f.size)}</b></div><div><small>Résolution</small><b>${info.w}×${info.h}</b></div><div><small>Durée</small><b>${D(duree)}</b></div><div><small>Débit actuel</small><b>${(f.size * 8 / duree / 1e6).toFixed(1)} Mb/s</b></div>`;
-    etat(''); estimer(); $('go').disabled = false;
+    $('infos').innerHTML = `<div><small>Poids</small><b>${T(f.size)}</b></div><div><small>Résolution</small><b>${info.w}×${info.h}</b></div><div><small>Durée</small><b>${D(duree)}</b></div><div><small>Débit vidéo</small><b>${(vid / 1e6).toFixed(1)} Mb/s</b></div>`;
+    etat(''); estimer();
   } catch (e) { etat('❌ ' + e.message, true); }
 }
 
 function cible() {
-  const court = Math.min(info.w, info.h), r = +$('res').value;
+  const n = NIVEAUX.find(x => x.id === niveau);
+  const court = Math.min(info.w, info.h);
+  let r = $('res').value; r = r === 'auto' ? 1080 : +r;
+  if (n.res && (!r || r > n.res)) r = n.res;
   let w = info.w, h = info.h;
   if (r && r < court) { const k = r / court; w = Math.round(info.w * k / 2) * 2; h = Math.round(info.h * k / 2) * 2; }
-  const n = NIVEAUX.find(x => x.id === niveau);
-  const fps = Math.min(info.fps, 60);
+  const fps = Math.min(info.fps, n.fps || 60);
   let debit = Math.round(w * h * fps * n.bpp);
-  const actuel = fichier.size * 8 / info.duree;
-  const plafond = actuel * 0.85;              // jamais plus lourd que l'original
-  if (debit > plafond) debit = Math.round(plafond);
-  return { w, h, debit, redim: w !== info.w };
+  // l'original contient déjà une certaine quantité de détails : on ne dépasse jamais 90 % de son débit
+  // (ramené à la nouvelle taille d'image si on réduit la résolution)
+  const plafond = info.vid * Math.pow((w * h) / (info.w * info.h), 0.75) * (fps / info.fps) * 0.9;
+  const limite = debit > plafond;
+  if (limite) debit = Math.round(plafond);
+  return { w, h, fps, debit, redim: w !== info.w, fpsChange: fps < info.fps, limite };
 }
 
 function estimer() {
   if (!info) return;
   const c = cible();
-  const taille = (c.debit + 160000) * info.duree / 8;
-  const gain = Math.max(0, 100 - taille / fichier.size * 100);
-  $('estim').innerHTML = `Résultat estimé : <b>${T(taille)}</b> au lieu de ${T(fichier.size)} (<b>−${gain.toFixed(0)} %</b>) · ${c.w}×${c.h} · ${(c.debit / 1e6).toFixed(1)} Mb/s`;
+  const taille = (c.debit + info.audio) * info.duree / 8 + 50000;
+  const gain = 100 - taille / fichier.size * 100;
+  $('estim').innerHTML = `Résultat estimé : <b>${T(taille)}</b> au lieu de ${T(fichier.size)} (<b>−${Math.max(0, gain).toFixed(0)} %</b>) · ${c.w}×${c.h} · ${c.fps} i/s · ${(c.debit / 1e6).toFixed(1)} Mb/s`;
+  const av = $('avert');
+  if (gain < 12) {
+    av.hidden = false;
+    av.innerHTML = `<b>Cette vidéo est déjà très bien compressée</b> (${(info.vid / 1e6).toFixed(1)} Mb/s). La recompresser à cette taille d'image ne ferait presque pas gagner de place et ferait perdre de la netteté.` +
+      (Math.min(info.w, info.h) > 720 ? ` Pour l'alléger, choisis une résolution plus petite (1080p ou 720p) : sur téléphone, la différence ne se voit pas.` : ` Elle est déjà prête à être envoyée telle quelle.`);
+    $('go').disabled = true;
+  } else { av.hidden = true; $('go').disabled = false; }
 }
 
 $('go').onclick = async () => {
   if (!fichier || !info) return;
-  if (!window.VideoEncoder) return etat('❌ Ce navigateur ne peut pas compresser. Utilise Chrome ou Edge sur ordinateur.', true);
+  if (!window.VideoEncoder) return etat('❌ Ce navigateur ne peut pas compresser. Utilise Chrome ou Edge à jour.', true);
   if (!(await canEncodeVideo('avc'))) return etat('❌ L\'encodage H.264 n\'est pas disponible dans ce navigateur. Utilise Chrome à jour.', true);
   const c = cible();
-  const nom = fichier.name.replace(/\.[^.]+$/, '') + '_compresse.mp4';
+  const nom = fichier.name.replace(/\.[^.]+$/, '') + (niveau === 'statut' ? '_statut.mp4' : '_compresse.mp4');
   let target, poignee = null;
   try {
     if (window.showSaveFilePicker) {
@@ -147,7 +198,10 @@ $('go').onclick = async () => {
     const output = new Output({ format: new Mp4OutputFormat({ fastStart: poignee ? false : 'in-memory' }), target });
     const conv = await Conversion.init({
       input, output,
-      video: { codec: 'avc', bitrate: c.debit, ...(c.redim ? { width: c.w, height: c.h, fit: 'fill' } : {}), forceTranscode: true },
+      video: {
+        codec: 'avc', bitrate: c.debit, keyFrameInterval: 2,
+        ...(c.redim ? { width: c.w, height: c.h, fit: 'fill' } : {}), ...(c.fpsChange ? { frameRate: c.fps } : {}), forceTranscode: true,
+      },
     });
     if (conv.discardedTracks.some(d => d.track.type === 'audio')) etat('⚠️ Le son de cette vidéo ne peut pas être converti ici : la vidéo sortira sans son.', true);
     if (!conv.isValid) throw new Error('Conversion impossible : ' + conv.discardedTracks.map(d => d.reason).join(', '));
@@ -164,10 +218,60 @@ $('go').onclick = async () => {
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click(); a.remove();
     }
     $('pr').style.width = '100%';
-    etat(`✅ Terminé en ${D((Date.now() - t0) / 1000)} : ${T(taille)} au lieu de ${T(fichier.size)} (−${Math.max(0, 100 - taille / fichier.size * 100).toFixed(0)} %).` + (poignee ? ' Fichier enregistré là où tu l\'as choisi.' : ' Le fichier est dans tes téléchargements.'));
+    etat(`✅ Terminé en ${D((Date.now() - t0) / 1000)} : ${T(taille)} au lieu de ${T(fichier.size)} (−${Math.max(0, 100 - taille / fichier.size * 100).toFixed(0)} %).` + (poignee ? ' Fichier enregistré là où tu l\'as choisi.' : ' Le fichier est dans tes téléchargements.') + (niveau === 'statut' ? ' Sur WhatsApp, active « HD » avant de publier.' : ''));
   } catch (e) { etat('❌ ' + (e.message || e), true); }
   $('go').disabled = false;
 };
+
+/* ================= IMAGES ================= */
+const NIV_I = [
+  { id: 'statut', nom: 'Statut / réseaux', txt: '1920 px maximum, très net', max: 1920, q: 0.9 },
+  { id: 'max', nom: 'Qualité maximale', txt: 'Taille gardée (4096 px max)', max: 4096, q: 0.92 },
+  { id: 'leger', nom: 'Léger', txt: '1280 px, le plus petit', max: 1280, q: 0.82 },
+];
+let nivI = 'statut', images = [], resultats = [];
+choix($('niv-i'), NIV_I, nivI, n => { nivI = n; traiter(); });
+$('zi').onclick = () => $('fi').click();
+$('zi').ondragover = e => e.preventDefault();
+$('zi').ondrop = e => { e.preventDefault(); ajouter(e.dataTransfer.files); };
+$('fi').onchange = () => { ajouter($('fi').files); $('fi').value = ''; };
+function ajouter(fs) { images = [...fs].filter(f => f.type.startsWith('image/')); if (images.length) traiter(); }
+
+async function compresserImage(f, n) {
+  let bmp;
+  try { bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }); }
+  catch { throw new Error('format non lu par ce navigateur (HEIC ? convertis-la en JPG)'); }
+  const k = Math.min(1, n.max / Math.max(bmp.width, bmp.height));
+  const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  let src = bmp;
+  if (k < 1) src = await createImageBitmap(f, { imageOrientation: 'from-image', resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
+  const cv = new OffscreenCanvas(w, h), cx = cv.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(src, 0, 0);
+  let blob = await cv.convertToBlob({ type: 'image/jpeg', quality: n.q });
+  // jamais plus lourd que l'original : sinon on garde l'original
+  if (blob.size >= f.size && k === 1 && f.type === 'image/jpeg') blob = f;
+  return { blob, w, h };
+}
+async function traiter() {
+  const n = NIV_I.find(x => x.id === nivI);
+  resultats.forEach(r => r.url && URL.revokeObjectURL(r.url)); resultats = [];
+  $('liste').innerHTML = images.map((f, i) => `<div class="img" id="im${i}"><img alt=""><div><b>${esc(f.name)}</b><small>Compression…</small></div><span></span></div>`).join('');
+  $('tout').hidden = true;
+  for (let i = 0; i < images.length; i++) {
+    const f = images[i], el = $('im' + i);
+    try {
+      const r = await compresserImage(f, n);
+      const url = URL.createObjectURL(r.blob), nom = f.name.replace(/\.[^.]+$/, '') + '_' + nivI + '.jpg';
+      resultats.push({ url, nom });
+      el.querySelector('img').src = url;
+      el.querySelector('small').innerHTML = `${T(f.size)} → <b class="ok">${T(r.blob.size)}</b> (−${Math.max(0, 100 - r.blob.size / f.size * 100).toFixed(0)} %) · ${r.w}×${r.h}`;
+      el.querySelector('span').innerHTML = `<a href="${url}" download="${esc(nom)}">Télécharger</a>`;
+    } catch (e) { el.querySelector('small').textContent = '❌ ' + e.message; }
+  }
+  $('tout').hidden = resultats.length < 2;
+}
+$('tout').onclick = async () => { for (const r of resultats) { const a = document.createElement('a'); a.href = r.url; a.download = r.nom; document.body.appendChild(a); a.click(); a.remove(); await new Promise(z => setTimeout(z, 350)); } };
+window._test = { charger, cible, NIVEAUX, setNiveau: n => { niveau = n; estimer(); }, ajouter };
 </script>
 </body>
 </html>
