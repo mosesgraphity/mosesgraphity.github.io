@@ -1,7 +1,7 @@
 {
-  "name": "MG Compresseur – vidéos et images sans perte visible",
-  "short_name": "MG Compresseur",
-  "description": "Compresse tes vidéos et images en gardant la qualité, directement sur ton appareil.",
+  "name": "StatutPro – vidéos et images sans perte de qualité",
+  "short_name": "StatutPro",
+  "description": "Compresse tes vidéos et images pour les statuts et les réseaux, sans perte visible, directement sur ton appareil.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,17 @@
   "theme_color": "#0B1F4D",
   "lang": "fr",
   "icons": [
-    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    {
+      "src": "icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }
