@@ -363,22 +363,40 @@ choix($('niv-i'), NIV_I, nivI, n => { nivI = n; traiter(); });
 $('zi').onclick = () => $('fi').click();
 $('zi').ondragover = e => e.preventDefault();
 $('zi').ondrop = e => { e.preventDefault(); ajouter(e.dataTransfer.files); };
-$('fi').onchange = () => { ajouter($('fi').files); $('fi').value = ''; };
-async function ajouter(fs) { if (!(await LIC.ok())) return; images = [...fs].filter(f => f.type.startsWith('image/')); if (images.length) traiter(); }
+$('fi').onchange = () => { const fs = [...$('fi').files]; $('fi').value = ''; ajouter(fs); };
+async function ajouter(fs) {
+  const liste = [...fs].filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|gif|bmp|avif)$/i.test(f.name));   // copie AVANT toute attente
+  if (!liste.length) { $('liste').innerHTML = '<p class="note">Aucune image reconnue dans ta sélection.</p>'; return; }
+  if (!(await LIC.ok())) return;
+  images = liste; traiter();
+}
 
+// décodage : createImageBitmap, sinon <img> (Safari, HEIC sur iPhone…)
+async function decoder(f) {
+  try { return await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch {}
+  try { return await createImageBitmap(f); } catch {}
+  const url = URL.createObjectURL(f);
+  try { const im = new Image(); im.src = url; await im.decode(); return im; }
+  catch { throw new Error('format non lu par ce navigateur (convertis-la en JPG)'); }
+  finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
+function toile(w, h) {
+  if (typeof OffscreenCanvas !== 'undefined') { const c = new OffscreenCanvas(w, h); if (c.getContext('2d')) return c; }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
+}
+const versBlob = (cv, q) => cv.convertToBlob ? cv.convertToBlob({ type: 'image/jpeg', quality: q }) : new Promise((r, x) => cv.toBlob(b => b ? r(b) : x(new Error('conversion impossible')), 'image/jpeg', q));
 async function compresserImage(f, n) {
-  let bmp;
-  try { bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }); }
-  catch { throw new Error('format non lu par ce navigateur (HEIC ? convertis-la en JPG)'); }
-  const k = Math.min(1, n.max / Math.max(bmp.width, bmp.height));
-  const w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
-  let src = bmp;
-  if (k < 1) src = await createImageBitmap(f, { imageOrientation: 'from-image', resizeWidth: w, resizeHeight: h, resizeQuality: 'high' });
-  const cv = new OffscreenCanvas(w, h), cx = cv.getContext('2d');
-  cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(src, 0, 0);
-  let blob = await cv.convertToBlob({ type: 'image/jpeg', quality: n.q });
-  // jamais plus lourd que l'original : sinon on garde l'original
-  if (blob.size >= f.size && k === 1 && f.type === 'image/jpeg') blob = f;
+  const src = await decoder(f);
+  const sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight;
+  const k = Math.min(1, n.max / Math.max(sw, sh));
+  const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
+  // réduction progressive par moitiés : image nette, sans crénelage
+  let cur = src, cw = sw, ch = sh;
+  while (cw / 2 >= w * 1.05) { const t = toile(Math.round(cw / 2), Math.round(ch / 2)), x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(cur, 0, 0, t.width, t.height); cur = t; cw = t.width; ch = t.height; }
+  const cv = toile(w, h), cx = cv.getContext('2d');
+  cx.imageSmoothingQuality = 'high'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(cur, 0, 0, w, h);
+  let blob = await versBlob(cv, n.q);
+  if (blob.size >= f.size && k === 1 && f.type === 'image/jpeg') blob = f;   // jamais plus lourd que l'original
   return { blob, w, h };
 }
 async function traiter() {
