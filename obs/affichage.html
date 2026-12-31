@@ -210,6 +210,45 @@ body.tk-on #lt.m-editorial{bottom:70px}
 #fs.attente .t{font-size:84px}
 #fs.attente .cd{display:block;font:900 210px/1 Mont;letter-spacing:-.02em;margin-top:26px;font-variant-numeric:tabular-nums;text-shadow:0 10px 40px rgba(0,0,0,.35)}
 #fs.attente .line{display:none}
+
+/* ================= ANIMATIONS (texte / image) ================= */
+#an{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s}
+#an.on{opacity:1;visibility:visible;transition:opacity .3s ease,visibility 0s}
+#an .vo{position:absolute;inset:0;opacity:0}
+#an.bg-voile .vo{opacity:1;background:radial-gradient(ellipse 75% 60% at 50% var(--vy,50%),rgba(5,10,30,.78),rgba(5,10,30,.35) 60%,transparent 85%)}
+#an.bg-plein .vo{opacity:1;background:radial-gradient(ellipse at 50% 30%,#1a3a8a 0%,#0b1f4d 50%,#050b1e 100%)}
+#an.p-bas{--vy:78%}#an.p-haut{--vy:22%}#an.a-defile .box{left:0;right:0}
+#an .box{position:absolute;left:160px;right:160px;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}
+#an.p-bas .box{justify-content:flex-end;padding-bottom:120px}#an.p-haut .box{justify-content:flex-start;padding-top:120px}
+#an .im img{display:block;max-width:1100px;max-height:520px;object-fit:contain;filter:drop-shadow(0 20px 40px rgba(0,0,0,.45))}
+#an.p-bas .im img,#an.p-haut .im img{max-height:300px}
+#an .t{font:900 120px/1.02 Mont;letter-spacing:-.01em;color:#fff;text-shadow:0 6px 0 rgba(0,0,0,.18),0 18px 50px rgba(0,0,0,.55);max-width:1600px}
+#an .s{font:700 40px/1.2 Mont;letter-spacing:.08em;text-transform:uppercase;color:#ffd23f;text-shadow:0 6px 24px rgba(0,0,0,.6)}
+#an .w{display:inline-block;white-space:nowrap}#an .w>span{display:inline-block}
+#an .box>*{will-change:transform,opacity}
+#an.on .box>*{animation:var(--an) .8s cubic-bezier(.16,1,.3,1) both}
+#an.on .box>.s{animation-delay:.28s}#an.on .box>.im+.t{animation-delay:.15s}#an.on .box>.im~.s{animation-delay:.4s}
+#an.a-zoom{--an:anZoom}@keyframes anZoom{from{opacity:0;transform:scale(.55)}to{opacity:1;transform:none}}
+#an.a-glisse{--an:anSlide}@keyframes anSlide{from{opacity:0;transform:translateX(-160px)}to{opacity:1;transform:none}}
+#an.a-glisse.on .box>.s{animation-name:anSlideR}@keyframes anSlideR{from{opacity:0;transform:translateX(160px)}to{opacity:1;transform:none}}
+#an.a-rebond{--an:anDrop}#an.a-rebond.on .box>*{animation-timing-function:cubic-bezier(.34,1.56,.64,1);animation-duration:.75s}@keyframes anDrop{from{opacity:0;transform:translateY(-220px)}30%{opacity:1}to{opacity:1;transform:none}}
+#an.a-eclat{--an:anBurst}@keyframes anBurst{from{opacity:0;transform:scale(1.35)}to{opacity:1;transform:none}}
+#an .ln{width:900px;max-width:80%;height:6px;border-radius:6px;background:linear-gradient(90deg,transparent,#ffd23f,#fff,#ffd23f,transparent)}
+#an.on .box>.ln{animation:anLine .9s cubic-bezier(.16,1,.3,1) .2s both}@keyframes anLine{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:none}}
+#an.a-eclat .t{text-shadow:0 0 40px rgba(255,210,63,.55),0 18px 50px rgba(0,0,0,.55)}
+#an.a-lettres.on .box>.t,#an.a-machine.on .box>.t{animation:none}
+#an.a-lettres .w>span{opacity:0;transform:translateY(70px) scale(.8)}
+#an.a-lettres.on .w>span{animation:anLet .6s cubic-bezier(.16,1,.3,1) forwards}@keyframes anLet{to{opacity:1;transform:none}}
+#an.a-machine .w>span{opacity:0}#an.a-machine.on .w>span{animation:anType .01s linear forwards}@keyframes anType{to{opacity:1}}
+#an .cur{display:inline-block;width:.08em;height:.9em;background:#ffd23f;margin-left:.06em;vertical-align:-.08em;animation:anBlink .8s steps(1) infinite}@keyframes anBlink{50%{opacity:0}}
+#an.a-machine.on .box>.s{animation:anZoom .6s ease both;animation-delay:var(--sd,1s)}
+#an .band{position:absolute;left:0;right:0;bottom:70px;height:150px;display:flex;align-items:center;background:linear-gradient(90deg,rgba(8,14,34,.94),rgba(14,30,80,.94));border-top:4px solid #ffd23f;box-shadow:0 -10px 40px rgba(0,0,0,.35);overflow:hidden}
+#an.on .band{animation:anBand .6s cubic-bezier(.16,1,.3,1) both}@keyframes anBand{from{transform:translateY(240px)}to{transform:none}}
+#an .band img{height:110px;margin:0 30px 0 40px;flex:none;position:relative;z-index:2}
+#an .band .vp{flex:1;overflow:hidden;height:100%;display:flex;align-items:center}
+#an .run{display:flex;white-space:nowrap;will-change:transform;font:900 84px Mont;color:#fff}
+#an .run span{padding-right:90px}#an .run i{font-style:normal;color:#ffd23f;padding:0 40px}
+#an.on .run{animation:anRun var(--rd,20s) linear infinite}@keyframes anRun{to{transform:translateX(-50%)}}
 /* ================= LOGO DANS LE COIN ================= */
 #bug img{height:92px;width:auto;filter:drop-shadow(0 6px 16px rgba(0,0,0,.45))}
 #ov .top em img{height:64px;width:auto;margin-right:6px;filter:drop-shadow(0 4px 12px rgba(0,0,0,.4))}
@@ -294,6 +333,7 @@ body.tk-on #lt.m-editorial{bottom:70px}
 <div id="fs" class="layer"><div class="box"><div class="lg"></div><div class="k"></div><div class="t"></div><div class="cd"></div><div class="s"></div><div class="line"></div></div></div>
 <div id="clk"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><div><small></small><b></b></div></div>
 <div id="ny" class="layer"><div class="ray"></div><canvas width="1920" height="1080"></canvas><div class="flash"></div><div class="in"><div class="k"></div><div class="t"></div><div class="clk"><div class="u"><b class="h">00</b><small>HEURES</small></div><div class="sep">:</div><div class="u"><b class="m">00</b><small>MINUTES</small></div><div class="sep">:</div><div class="u"><b class="x">00</b><small>SECONDES</small></div></div><div class="big"></div><div class="fete"></div><div class="s av"></div><div class="s ap"></div></div></div>
+<div id="an"><div class="vo"></div><div class="box"></div></div>
 <div id="demo"><div class="w">DÉMO</div><div class="p">VERSION DÉMO · Live Église · MOSES GRAPHITY · 64 37 95 97</div></div>
 <script src="noble.min.js"></script>
 <script>
@@ -457,6 +497,26 @@ function clkTick(){if(!CK.on){clkEl.classList.remove('show');return}var d=new Da
   else{clkEl.classList.remove('fin');clkEl.querySelector('small').textContent=CK.label||'Il est';clkEl.querySelector('b').textContent=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}
   clkEl.classList.add('show')}
 setInterval(clkTick,250);
+
+var AN={id:0,on:false},anEl=$('an'),anBox=anEl.querySelector('.box');
+function anLetters(t,sty){var i=0,step=sty=='machine'?.055:.035;var h=t.split(' ').map(function(w){return '<span class="w">'+Array.from(w).map(function(c){return '<span style="animation-delay:'+((i++)*step).toFixed(3)+'s">'+esc(c)+'</span>'}).join('')+'</span>'}).join(' ');AN.n=i;return h}
+function renderAn(a){a=a||{};var on=!!(a.on&&(a.t||a.img));
+  if(!on){if(AN.on){anEl.classList.remove('on');AN.on=false}return}
+  if(AN.on&&AN.id===a.id)return;
+  AN={id:a.id,on:true};
+  var sty=a.sty||'zoom',pos=sty=='defile'?'bas':(a.pos||'centre');
+  anEl.classList.remove('on');anEl.className='a-'+sty+' p-'+pos+' bg-'+(sty=='defile'?'aucun':(a.bg||'aucun'));
+  if(sty=='defile'){var one='<span>'+esc(a.t)+(a.s?'<i>•</i>'+esc(a.s):'')+'</span><i>✦</i>';
+    anBox.innerHTML='<div class="band">'+(a.img?'<img src="'+a.img+'" alt="">':'')+'<div class="vp"><div class="run">'+one+one+one+one+'</div></div></div>';
+    var run=anBox.querySelector('.run');run.style.setProperty('--rd',Math.max(8,run.scrollWidth/2/230)+'s');}
+  else{var h=(a.img?'<div class="im"><img src="'+a.img+'" alt=""></div>':'');
+    if(a.t)h+='<div class="t">'+(sty=='lettres'||sty=='machine'?anLetters(a.t,sty)+(sty=='machine'?'<span class="cur"></span>':''):esc(a.t))+'</div>';
+    if(sty=='eclat'&&a.t)h+='<div class="ln"></div>';
+    if(a.s)h+='<div class="s">'+esc(a.s)+'</div>';
+    anBox.innerHTML=h;
+    var t=anBox.querySelector('.t');if(t)fit(t,a.img?(pos=='centre'?100:80):130,52,a.img?260:420);
+    if(sty=='machine')anEl.style.setProperty('--sd',((AN.n||0)*.055+.2).toFixed(2)+'s');}
+  void anEl.offsetWidth;anEl.classList.add('on')}
 function apply(st){
   var s=st.settings||{};
   B.style.setProperty('--acc',s.accent||'#3E6FF0');
@@ -495,6 +555,7 @@ function apply(st){
   $('th').classList.toggle('show',!!(th.on&&th.text));B.classList.toggle('th-on',!!(th.on&&th.text));
   renderTk(st.tk||{},th);
   renderNy(st.ny,s);
+  renderAn(st.an);
   CK=st.clk||{};if(st.ny&&st.ny.on)CK={};clkTick();
   $('demo').classList.toggle('on',!licOk(st));
   bug.classList.toggle('nolive',!s.liveDot);

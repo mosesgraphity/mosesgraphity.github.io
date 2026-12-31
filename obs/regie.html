@@ -75,8 +75,8 @@ footer{padding:10px 12px 16px;font-size:11px;color:#6b7186;text-align:center}
 <body>
 <header>
   <div class="hd"><h1>Live Église<small>RÉGIE · MOSES GRAPHITY</small></h1><button class="stop" id="stopAll">TOUT MASQUER</button></div>
-  <div class="live"><span class="pill" id="pLt" title="Masquer le bandeau"><i></i>Bandeau</span><span class="pill" id="pFs" title="Masquer le plein écran"><i></i>Plein écran</span><span class="pill" id="pOv" title="Masquer les cadres"><i></i>Cadres</span><span class="pill" id="pTh" title="Masquer le thème"><i></i>Thème</span><span class="pill" id="pTk" title="Masquer le défilant"><i></i>Défilant</span><span class="pill" id="pBug" title="Afficher / masquer le logo ou le nom de l'église"><i></i>Logo</span></div>
-  <nav><button data-t="bible" class="on">Bible</button><button data-t="lt">Bandeau</button><button data-t="fs">Écran</button><button data-t="ov">Cadres</button><button data-t="info">Infos</button><button data-t="set">Réglages</button></nav>
+  <div class="live"><span class="pill" id="pLt" title="Masquer le bandeau"><i></i>Bandeau</span><span class="pill" id="pFs" title="Masquer le plein écran"><i></i>Plein écran</span><span class="pill" id="pOv" title="Masquer les cadres"><i></i>Cadres</span><span class="pill" id="pTh" title="Masquer le thème"><i></i>Thème</span><span class="pill" id="pTk" title="Masquer le défilant"><i></i>Défilant</span><span class="pill" id="pAn" title="Masquer l'animation"><i></i>Anim</span><span class="pill" id="pBug" title="Afficher / masquer le logo ou le nom de l'église"><i></i>Logo</span></div>
+  <nav><button data-t="bible" class="on">Bible</button><button data-t="lt">Bandeau</button><button data-t="fs">Écran</button><button data-t="an">Anim</button><button data-t="ov">Cadres</button><button data-t="info">Infos</button><button data-t="set">Réglages</button></nav>
 </header>
 <main>
 <!-- BIBLE -->
@@ -124,7 +124,7 @@ footer{padding:10px 12px 16px;font-size:11px;color:#6b7186;text-align:center}
   <div class="lab">🎆 Compte à rebours du Nouvel An (plein écran)</div>
   <div class="row fd"><div><span class="lab">Heure cible</span><input type="text" id="nyH" value="00:00" inputmode="numeric"></div><div><span class="lab">Titre</span><input type="text" id="nyT" placeholder="Bientôt 2027"></div></div>
   <div class="fd"><input type="text" id="nyS" placeholder="Sous-titre (facultatif) : Ensemble pour accueillir la nouvelle année"></div>
-  <div class="row fd"><div><span class="lab">Message à minuit</span><input type="text" id="nyE" placeholder="BONNE ANNÉE 2027 !"></div><div><span class="lab">Sous-titre à minuit</span><input type="text" id="nyE2" placeholder="Que Dieu bénisse votre année"></div></div>
+  <div class="row fd"><div><span class="lab">Message à minuit</span><input type="text" id="nyE" value="BONNE ANNÉE" placeholder="BONNE ANNÉE 2027 !"></div><div><span class="lab">Sous-titre à minuit</span><input type="text" id="nyE2" placeholder="Que Dieu bénisse votre année"></div></div>
   <div class="btns"><button class="b go" id="nyShow">LANCER LE COMPTE À REBOURS</button><button class="b hide" id="nyHide">MASQUER</button></div>
   <div class="btns"><button class="b" id="nyTest">Tester les 15 dernières secondes</button></div>
   <div class="msg" id="nyMsg"></div>
@@ -132,6 +132,25 @@ footer{padding:10px 12px 16px;font-size:11px;color:#6b7186;text-align:center}
   <div class="lab">🕒 Horloge en direct (petite, en haut de l'écran)</div>
   <div class="fd"><div class="chips" id="ckM"></div></div>
   <div class="btns"><button class="b go" id="ckShow">AFFICHER L'HORLOGE</button><button class="b hide" id="ckHide">MASQUER</button></div>
+</section>
+<!-- ANIMATIONS -->
+<section class="tab" id="t-an">
+  <div class="lab">Animations rapides <span style="text-transform:none;font-weight:600">· touchez pour lancer</span></div>
+  <div class="chips" id="anQuick" style="margin-bottom:6px"></div>
+  <div class="sep"></div>
+  <div class="fd"><label for="anT">Texte animé</label><input type="text" id="anT" placeholder="Ex. : Gloire à Dieu !"></div>
+  <div class="fd"><input type="text" id="anS" placeholder="Petit texte (facultatif) : Psaume 150"></div>
+  <div class="fd"><span class="lab">Image (facultatif)</span><div class="row" style="align-items:center"><div id="anPrev" style="flex:0 0 56px;height:56px;border-radius:10px;background:var(--p);border:1px solid var(--l);display:grid;place-items:center;overflow:hidden"></div><label class="b sm" style="flex:1;text-align:center">Choisir une image<input type="file" id="anF" accept="image/*" style="display:none"></label><button class="b sm hide" id="anX">Retirer</button></div></div>
+  <div class="fd"><span class="lab">Animation</span><div class="chips" id="anSty"></div></div>
+  <div class="fd"><span class="lab">Position</span><div class="chips" id="anPos"></div></div>
+  <div class="fd"><span class="lab">Fond</span><div class="chips" id="anBg"></div></div>
+  <div class="fd"><span class="lab">Masquer tout seul</span><select id="anDur"><option value="0">Non (manuel)</option><option value="5">Après 5 s</option><option value="8">Après 8 s</option><option value="15">Après 15 s</option></select></div>
+  <div class="btns"><button class="b go" id="anGo">ANIMER</button><button class="b hide" id="anHide">MASQUER</button></div>
+  <div class="sep"></div>
+  <div class="lab">Mes animations <span style="text-transform:none;font-weight:600">· touchez pour lancer</span></div>
+  <div class="chips" id="anSaved"></div>
+  <div class="btns"><button class="b" id="anSave">+ Enregistrer cette animation</button></div>
+  <div class="help">Astuce : « Défilé en bas » fait passer un grand titre en boucle en bas de l'écran. Le petit bandeau d'infos continu reste dans l'onglet <b>Infos</b>.</div>
 </section>
 <!-- CADRES CAMÉRAS -->
 <section class="tab" id="t-ov">
@@ -198,12 +217,12 @@ var ui=load(UIK,{saved:[],recent:[],auto:0,bg:'lumiere'});
 var bc=null;try{bc=new BroadcastChannel(KEY)}catch(e){}
 function send(){st.ts=Date.now();store(KEY,st);if(bc)bc.postMessage(st);status()}
 function saveUi(){store(UIK,ui)}
-function status(){$('pLt').classList.toggle('on',!!st.lt.on);if(st.th)$('pTh').classList.toggle('on',!!(st.th.on&&st.th.text));if(st.tk)$('pTk').classList.toggle('on',!!st.tk.on);if(st.ov)$('pOv').classList.toggle('on',!!st.ov.on);$('pFs').classList.toggle('on',!!st.fs.on);$('pBug').classList.toggle('on',!!(st.settings.showBug&&st.settings.church))}
+function status(){$('pLt').classList.toggle('on',!!st.lt.on);if(st.th)$('pTh').classList.toggle('on',!!(st.th.on&&st.th.text));if(st.tk)$('pTk').classList.toggle('on',!!st.tk.on);if(st.ov)$('pOv').classList.toggle('on',!!st.ov.on);if($('pAn'))$('pAn').classList.toggle('on',!!(st.an&&st.an.on));$('pFs').classList.toggle('on',!!st.fs.on);$('pBug').classList.toggle('on',!!(st.settings.showBug&&st.settings.church))}
 function esc(t){return String(t||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function chips(id,list,cur,fn){var el=$(id);el.innerHTML='';list.forEach(function(o){var b=document.createElement('button');b.type='button';b.className='chip'+(o[0]==cur?' on':'');b.textContent=o[1];b.onclick=function(){fn(o[0]);chips(id,list,o[0],fn)};el.appendChild(b)})}
 // onglets
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.id=='t-'+b.dataset.t)})}});
-$('stopAll').onclick=function(){st.lt.on=false;st.fs.on=false;if(st.ny)st.ny.on=false;if(st.th)st.th.on=false;if(st.tk)st.tk.on=false;clearTimeout(autoT);send()};
+$('stopAll').onclick=function(){st.lt.on=false;st.fs.on=false;if(st.ny)st.ny.on=false;if(st.th)st.th.on=false;if(st.tk)st.tk.on=false;if(st.an)st.an.on=false;clearTimeout(autoT);send()};
 $('pLt').onclick=function(){if(st.lt.on){st.lt.on=false;send()}};
 $('pFs').onclick=function(){if(st.fs.on){st.fs.on=false;send()}};
 $('pBug').onclick=function(){st.settings.showBug=!st.settings.showBug;$('showBug').checked=st.settings.showBug;send()};
@@ -274,7 +293,7 @@ $('atHide').onclick=function(){if(st.fs.kind=='attente'){st.fs.on=false;send()}}
 
 /* ---------- NOUVEL AN + HORLOGE ---------- */
 function nyCible(){var h=($('nyH').value.trim()||'00:00').replace(/h/i,':'),m=h.match(/^(\d{1,2})(?::(\d{2}))?$/);if(!m)return 0;var d=new Date();d.setHours(+m[1],+(m[2]||0),0,0);if(d<=new Date())d.setDate(d.getDate()+1);return d.getTime()}
-function nyLance(t,yy){var y=yy||new Date(t).getFullYear();st.ny={on:true,target:t,title:$('nyT').value.trim()||('Bientôt '+y),sub:$('nyS').value.trim(),end:$('nyE').value.trim()||('BONNE ANNÉE '+y+' !'),subEnd:$('nyE2').value.trim()||'Que Dieu bénisse votre nouvelle année',year:y};send()}
+function nyLance(t,yy){var y=yy||new Date(t).getFullYear();st.ny={on:true,target:t,title:$('nyT').value.trim()||('Bientôt '+y),sub:$('nyS').value.trim(),end:(function(e){e=e||'BONNE ANNÉE';return /\d{4}/.test(e)?e:e+' '+y+' !'})($('nyE').value.trim()),subEnd:$('nyE2').value.trim()||'Que Dieu bénisse votre nouvelle année',year:y};send()}
 $('nyShow').onclick=function(){var t=nyCible();if(!t){$('nyMsg').textContent='Heure invalide. Exemple : 00:00';return}$('nyMsg').textContent='Compte à rebours jusqu\'au '+new Date(t).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.';nyLance(t)};
 $('nyTest').onclick=function(){nyLance(Date.now()+15000,new Date(nyCible()||Date.now()).getFullYear());$('nyMsg').textContent='Test : minuit simulé dans 15 secondes. Relancez ensuite le vrai compte à rebours.'};
 $('nyHide').onclick=function(){if(st.ny){st.ny.on=false;send()}};
@@ -296,6 +315,26 @@ $('pTh').onclick=function(){if(st.th.on){st.th.on=false;send()}};$('pTk').onclic
 (function(){var h='';LAYS.forEach(function(l){var u=new URL('affichage.html?cadre='+l[0],location.href).href;h+='<div class="fx"><span>'+l[1]+'</span><code>'+u+'</code><button type="button" data-u="'+u+'">Copier</button></div>'});$('fixLinks').innerHTML=h;
  $('fixLinks').onclick=function(e){var b=e.target.closest('button');if(!b)return;var u=b.dataset.u;function ok(){b.textContent='Copié !';setTimeout(function(){b.textContent='Copier'},1500)}
   var c=b.previousSibling,rg=document.createRange();rg.selectNodeContents(c);var sl=getSelection();sl.removeAllRanges();sl.addRange(rg);try{if(navigator.clipboard)navigator.clipboard.writeText(u).then(ok,function(){document.execCommand('copy');ok()});else{document.execCommand('copy');ok()}}catch(e){}}})();
+
+/* ---------- ANIMATIONS ---------- */
+var AU=Object.assign({sty:'zoom',pos:'centre',bg:'voile',dur:'0',img:'',saved:[]},ui.an||{});ui.an=AU;var anTimer;
+var STY=[['zoom','Zoom'],['glisse','Glisse'],['rebond','Rebond'],['lettres','Lettre par lettre'],['machine','Machine à écrire'],['eclat','Éclat'],['defile','Défilé en bas']];
+chips('anSty',STY,AU.sty,function(v){AU.sty=v;saveUi()});
+chips('anPos',[['centre','Centre'],['bas','Bas'],['haut','Haut']],AU.pos,function(v){AU.pos=v;saveUi()});
+chips('anBg',[['aucun','Transparent'],['voile','Voile sombre'],['plein','Fond plein']],AU.bg,function(v){AU.bg=v;saveUi()});
+$('anDur').value=AU.dur;$('anDur').onchange=function(){AU.dur=this.value;saveUi()};
+function anDraw(){$('anPrev').innerHTML=AU.img?'<img src="'+AU.img+'" style="max-width:100%;max-height:100%">':'<span style="font-size:10px;color:var(--m)">aucune</span>'}
+$('anF').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var m=1000,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);var d=c.toDataURL('image/webp',.9);if(d.indexOf('data:image/webp')!==0)d=c.toDataURL('image/png');AU.img=d;saveUi();anDraw()};im.src=r.result};r.readAsDataURL(f);this.value=''};
+$('anX').onclick=function(){AU.img='';saveUi();anDraw()};anDraw();
+function anLance(o){st.an={on:true,id:Date.now(),t:o.t||'',s:o.s||'',img:o.img||'',sty:o.sty||'zoom',pos:o.pos||'centre',bg:o.bg||'aucun'};send();clearTimeout(anTimer);var d=+(o.dur!=null?o.dur:AU.dur);if(d)anTimer=setTimeout(function(){st.an.on=false;send()},d*1000)}
+function anCourant(){return {t:$('anT').value.trim(),s:$('anS').value.trim(),img:AU.img,sty:AU.sty,pos:AU.pos,bg:AU.bg}}
+$('anGo').onclick=function(){var o=anCourant();if(!o.t&&!o.img){$('anT').focus();return}anLance(o)};
+$('anHide').onclick=function(){clearTimeout(anTimer);if(st.an){st.an.on=false;send()}};
+$('pAn').onclick=function(){$('anHide').click()};
+var QUICK=[{t:'Alléluia !',sty:'eclat',bg:'voile'},{t:'Gloire à Dieu',sty:'lettres',bg:'voile'},{t:'Amen !',sty:'zoom',bg:'voile'},{t:'Bienvenue',s:'Que Dieu vous bénisse',sty:'glisse',bg:'voile'},{t:'Bonne année',sty:'eclat',bg:'voile'},{t:'Joyeux anniversaire !',sty:'rebond',bg:'voile'},{t:'Merci d\'avoir suivi ce direct',s:'Partagez autour de vous',sty:'machine',bg:'voile'},{t:'Restez connectés',s:'Le culte continue',sty:'defile'}];
+(function(){var el=$('anQuick');QUICK.forEach(function(q){var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=q.t;b.onclick=function(){anLance({t:q.t,s:q.s,sty:q.sty,pos:'centre',bg:q.bg||'aucun'})};el.appendChild(b)})})();
+function anDrawSaved(){var el=$('anSaved');el.innerHTML='';AU.saved.forEach(function(o,i){var c=document.createElement('span');c.className='chip';c.innerHTML=(o.img?'🖼 ':'')+esc(o.t||'Image')+' <x title="Supprimer">×</x>';c.onclick=function(e){if(e.target.tagName=='X'){AU.saved.splice(i,1);saveUi();anDrawSaved();return}anLance(o)};el.appendChild(c)});if(!AU.saved.length)el.innerHTML='<span class="msg">Aucune animation enregistrée.</span>'}
+$('anSave').onclick=function(){var o=anCourant();if(!o.t&&!o.img){$('anT').focus();return}AU.saved.unshift(o);AU.saved=AU.saved.slice(0,20);saveUi();anDrawSaved()};anDrawSaved();
 /* ---------- LOGO ---------- */
 function drawLogo(){$('logoPrev').innerHTML=S.logo?'<img src="'+S.logo+'" style="max-width:100%;max-height:100%">':'<span style="font-size:10px;color:var(--m)">aucun</span>'}
 $('logoF').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var m=360,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);S.logo=c.toDataURL('image/png');drawLogo();send()};im.src=r.result};r.readAsDataURL(f);this.value=''};
