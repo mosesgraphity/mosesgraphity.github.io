@@ -120,6 +120,18 @@ footer{padding:10px 12px 16px;font-size:11px;color:#6b7186;text-align:center}
   <div class="fd"><input type="text" id="atS" placeholder="Sous-titre (facultatif) : Restez connectés"></div>
   <div class="btns"><button class="b go" id="atShow">LANCER LE COMPTE À REBOURS</button><button class="b hide" id="atHide">MASQUER</button></div>
   <div class="msg" id="atMsg"></div>
+  <div class="sep"></div>
+  <div class="lab">🎆 Compte à rebours du Nouvel An (plein écran)</div>
+  <div class="row fd"><div><span class="lab">Heure cible</span><input type="text" id="nyH" value="00:00" inputmode="numeric"></div><div><span class="lab">Titre</span><input type="text" id="nyT" placeholder="Bienvenue en 2027"></div></div>
+  <div class="fd"><input type="text" id="nyS" placeholder="Sous-titre (facultatif) : Ensemble pour accueillir la nouvelle année"></div>
+  <div class="row fd"><div><span class="lab">Message à minuit</span><input type="text" id="nyE" placeholder="BONNE ANNÉE 2027 !"></div><div><span class="lab">Sous-titre à minuit</span><input type="text" id="nyE2" placeholder="Que Dieu bénisse votre année"></div></div>
+  <div class="btns"><button class="b go" id="nyShow">LANCER LE COMPTE À REBOURS</button><button class="b hide" id="nyHide">MASQUER</button></div>
+  <div class="btns"><button class="b" id="nyTest">Tester les 15 dernières secondes</button></div>
+  <div class="msg" id="nyMsg"></div>
+  <div class="sep"></div>
+  <div class="lab">🕒 Horloge en direct (petite, en haut de l'écran)</div>
+  <div class="fd"><div class="chips" id="ckM"></div></div>
+  <div class="btns"><button class="b go" id="ckShow">AFFICHER L'HORLOGE</button><button class="b hide" id="ckHide">MASQUER</button></div>
 </section>
 <!-- CADRES CAMÉRAS -->
 <section class="tab" id="t-ov">
@@ -191,7 +203,7 @@ function esc(t){return String(t||'').replace(/[&<>"]/g,function(c){return{'&':'&
 function chips(id,list,cur,fn){var el=$(id);el.innerHTML='';list.forEach(function(o){var b=document.createElement('button');b.type='button';b.className='chip'+(o[0]==cur?' on':'');b.textContent=o[1];b.onclick=function(){fn(o[0]);chips(id,list,o[0],fn)};el.appendChild(b)})}
 // onglets
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){document.querySelectorAll('nav button').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.id=='t-'+b.dataset.t)})}});
-$('stopAll').onclick=function(){st.lt.on=false;st.fs.on=false;if(st.th)st.th.on=false;if(st.tk)st.tk.on=false;clearTimeout(autoT);send()};
+$('stopAll').onclick=function(){st.lt.on=false;st.fs.on=false;if(st.ny)st.ny.on=false;if(st.th)st.th.on=false;if(st.tk)st.tk.on=false;clearTimeout(autoT);send()};
 $('pLt').onclick=function(){if(st.lt.on){st.lt.on=false;send()}};
 $('pFs').onclick=function(){if(st.fs.on){st.fs.on=false;send()}};
 $('pBug').onclick=function(){st.settings.showBug=!st.settings.showBug;$('showBug').checked=st.settings.showBug;send()};
@@ -259,6 +271,16 @@ $('atShow').onclick=function(){var t=0,h=$('atH').value.trim().replace('h',':').
  else if(atMin)t=Date.now()+atMin*60000;else{$('atMsg').textContent='Choisissez une heure de début ou une durée.';return}
  $('atMsg').textContent='';st.fs={on:true,kind:'attente',title:$('atT').value.trim()||'Le culte commence bientôt',kicker:st.settings.church||'',sub:$('atS').value.trim(),target:t,endText:'Bienvenue !',bg:ui.bg=='aucun'?'lumiere':ui.bg};send()};
 $('atHide').onclick=function(){if(st.fs.kind=='attente'){st.fs.on=false;send()}};
+
+/* ---------- NOUVEL AN + HORLOGE ---------- */
+function nyCible(){var h=($('nyH').value.trim()||'00:00').replace(/h/i,':'),m=h.match(/^(\d{1,2})(?::(\d{2}))?$/);if(!m)return 0;var d=new Date();d.setHours(+m[1],+(m[2]||0),0,0);if(d<=new Date())d.setDate(d.getDate()+1);return d.getTime()}
+function nyLance(t,yy){var y=yy||new Date(t).getFullYear();st.ny={on:true,target:t,title:$('nyT').value.trim()||('Bienvenue en '+y),sub:$('nyS').value.trim(),end:$('nyE').value.trim()||('BONNE ANNÉE '+y+' !'),subEnd:$('nyE2').value.trim()||'Que Dieu bénisse votre nouvelle année',year:y};send()}
+$('nyShow').onclick=function(){var t=nyCible();if(!t){$('nyMsg').textContent='Heure invalide. Exemple : 00:00';return}$('nyMsg').textContent='Compte à rebours jusqu\'au '+new Date(t).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.';nyLance(t)};
+$('nyTest').onclick=function(){nyLance(Date.now()+15000,new Date(nyCible()||Date.now()).getFullYear());$('nyMsg').textContent='Test : minuit simulé dans 15 secondes. Relancez ensuite le vrai compte à rebours.'};
+$('nyHide').onclick=function(){if(st.ny){st.ny.on=false;send()}};
+var ckMode=(st.clk&&st.clk.mode)||'heure';chips('ckM',[['heure','Heure en direct'],['compte','Décompte jusqu\'à minuit']],ckMode,function(v){ckMode=v;if(st.clk&&st.clk.on)$('ckShow').click()});
+$('ckShow').onclick=function(){st.clk={on:true,mode:ckMode,target:ckMode=='compte'?nyCible():0};send()};
+$('ckHide').onclick=function(){if(st.clk){st.clk.on=false;send()}};
 /* ---------- INFOS ---------- */
 st.th=Object.assign({on:false,text:'',label:''},st.th||{});st.tk=Object.assign({on:false,items:[],label:'',speed:'normal',withTheme:true},st.tk||{});
 $('thT').value=st.th.text;$('thL').value=st.th.label;$('tkT').value=st.tk.items.join('\n');$('tkL').value=st.tk.label;$('tkTh').checked=st.tk.withTheme;

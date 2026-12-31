@@ -234,6 +234,38 @@ body.tk-on #lt.m-editorial{bottom:70px}
 .tr-glisse #fs.show .box{transform:none}
 .tr-zoom #lt .card,.tr-zoom #fs .box{transform:scale(.9);transition:transform var(--d) cubic-bezier(.2,.8,.2,1)}
 .tr-zoom #lt.show .card,.tr-zoom #fs.show .box{transform:none}
+
+/* ===== COMPTE À REBOURS NOUVEL AN ===== */
+#ny{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#1d3f9a 0%,#0b1f4d 55%,#050d24 100%)}
+#ny canvas{position:absolute;inset:0;width:100%;height:100%}
+#ny .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#ny .k{font:800 30px Mont;letter-spacing:.32em;text-transform:uppercase;color:#ffd36b;margin-bottom:22px}
+#ny .t{font:900 88px/1.05 Mont;letter-spacing:-.02em;text-shadow:0 8px 40px rgba(0,0,0,.4)}
+#ny .clk{display:flex;gap:34px;margin-top:56px}
+#ny .u{display:flex;flex-direction:column;align-items:center}
+#ny .u b{display:block;min-width:250px;padding:26px 24px 20px;border-radius:30px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.16);font:900 190px/1 Mont;font-variant-numeric:tabular-nums;letter-spacing:-.02em;box-shadow:0 30px 80px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.2)}
+#ny .u small{font:800 26px Mont;letter-spacing:.3em;color:rgba(255,255,255,.7);margin-top:18px}
+#ny .sep{font:900 150px/1 Mont;color:#ffd36b;align-self:flex-start;padding-top:40px}
+#ny .s{font:600 40px/1.3 Mont;color:rgba(255,255,255,.85);margin-top:50px}
+#ny .big{display:none;font:900 520px/1 Mont;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 80px rgba(255,211,107,.55),0 20px 60px rgba(0,0,0,.4)}
+#ny.fin10 .clk{display:none}#ny.fin10 .big{display:block}
+#ny.fin10 .big.pulse{animation:nyPulse .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes nyPulse{0%{transform:scale(1.35);opacity:.3}100%{transform:scale(1);opacity:1}}
+#ny .fete{display:none}
+#ny.bravo .clk,#ny.bravo .big,#ny.bravo .t,#ny.bravo .s.av{display:none}
+#ny.bravo .fete{display:block;font:900 170px/1.02 Mont;letter-spacing:-.02em;background:linear-gradient(180deg,#fff7d6 0%,#ffd36b 45%,#f2a71b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 14px 40px rgba(0,0,0,.45));animation:nyIn 1.2s cubic-bezier(.2,.8,.2,1)}
+@keyframes nyIn{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
+#ny .s.ap{display:none}#ny.bravo .s.ap{display:block}
+
+/* ===== HORLOGE EN DIRECT (petit, en haut au centre) ===== */
+#clk{position:absolute;top:40px;left:50%;transform:translate(-50%,-14px);display:flex;align-items:center;gap:16px;background:rgba(8,14,34,.82);border:1.5px solid rgba(255,255,255,.14);border-radius:999px;padding:12px 28px 12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.35);opacity:0;visibility:hidden;transition:opacity .5s,transform .5s,visibility 0s .5s}
+#clk.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .5s,transform .5s}
+#clk i{width:46px;height:46px;border-radius:50%;background:var(--acc);display:flex;align-items:center;justify-content:center;flex:none}
+#clk i svg{width:26px;height:26px}
+#clk small{display:block;font:800 15px Mont;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.65)}
+#clk b{display:block;font:900 40px/1.05 Mont;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+#clk.fin b{color:#ffd36b}
+.th-on #clk{left:auto;right:70px;top:150px;transform:translateY(-14px)}.th-on #clk.show{transform:none}
 </style>
 </head>
 <body class="tr-fondu">
@@ -244,6 +276,8 @@ body.tk-on #lt.m-editorial{bottom:70px}
 <div id="lt" class="layer"><div class="card"><div class="tag"></div><div class="bar"></div><div class="in"><div class="l1"></div><div class="l2"></div></div></div></div>
 <div id="bg"><div class="fond"></div></div>
 <div id="fs" class="layer"><div class="box"><div class="lg"></div><div class="k"></div><div class="t"></div><div class="cd"></div><div class="s"></div><div class="line"></div></div></div>
+<div id="clk"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><div><small></small><b></b></div></div>
+<div id="ny" class="layer"><canvas width="1920" height="1080"></canvas><div class="in"><div class="k"></div><div class="t"></div><div class="clk"><div class="u"><b class="h">00</b><small>HEURES</small></div><div class="sep">:</div><div class="u"><b class="m">00</b><small>MINUTES</small></div><div class="sep">:</div><div class="u"><b class="x">00</b><small>SECONDES</small></div></div><div class="big"></div><div class="fete"></div><div class="s av"></div><div class="s ap"></div></div></div>
 <div id="demo"><div class="w">DÉMO</div><div class="p">VERSION DÉMO · Live Église · MOSES GRAPHITY · 64 37 95 97</div></div>
 <script src="noble.min.js"></script>
 <script>
@@ -336,6 +370,55 @@ function licOk(st){var c=(st.lic||'').replace(/\s+/g,''),d=st.dev||'',k=c+'|'+d+
   try{var p=c.split('.');if(p.length===4&&p[0]==='LEG1'&&window.MCV){var nm=new TextDecoder().decode(ub64(p[1])),ex=new TextDecoder().decode(ub64(p[2]));
    if(ex>=new Date().toISOString().slice(0,10)&&window.MCV.verify(ub64(p[3]),new TextEncoder().encode('LEG1|'+d+'|'+nm+'|'+ex),hexb(PUB)))licV=true}}catch(e){}
   return licV}
+
+/* ===== Nouvel An ===== */
+var NY={on:false,t:0,last:-1,fw:[],raf:0,boom:0};
+var nyEl=$('ny'),nyC=nyEl.querySelector('canvas'),nyX=nyC.getContext('2d');
+function nyPad(n){return n<10?'0'+n:''+n}
+function nyTick(){if(!NY.on)return;var r=Math.ceil((NY.t-Date.now())/1000);
+  if(r<=0){if(!nyEl.classList.contains('bravo')){nyEl.classList.remove('fin10');nyEl.classList.add('bravo');NY.boom=Date.now()}return}
+  nyEl.classList.remove('bravo');
+  if(r<=10){nyEl.classList.add('fin10');var b=nyEl.querySelector('.big');if(r!==NY.last){b.textContent=r;b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse')}}
+  else{nyEl.classList.remove('fin10');var h=Math.floor(r/3600),m=Math.floor(r%3600/60),x=r%60;
+    nyEl.querySelector('.h').textContent=nyPad(h);nyEl.querySelector('.m').textContent=nyPad(m);nyEl.querySelector('.x').textContent=nyPad(x)}
+  NY.last=r}
+setInterval(nyTick,200);
+/* étincelles d'ambiance + feux d'artifice */
+var stars=[];for(var i=0;i<90;i++)stars.push({x:Math.random()*1920,y:Math.random()*1080,r:.6+Math.random()*2.2,p:Math.random()*6.28,v:.01+Math.random()*.03});
+var COL=['#ffd36b','#ffffff','#3E6FF0','#ff6b8b','#7cf2c8','#f2a71b'];
+function burst(){var x=260+Math.random()*1400,y=160+Math.random()*420,c=COL[Math.floor(Math.random()*COL.length)],n=90+Math.floor(Math.random()*60);
+  for(var i=0;i<n;i++){var a=Math.random()*6.283,sp=2+Math.random()*7;NY.fw.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,c:Math.random()<.25?'#fff':c,s:2+Math.random()*2.5})}}
+function nyDraw(){
+  if(!NY.on){NY.raf=0;return}
+  nyX.clearRect(0,0,1920,1080);
+  for(var i=0;i<stars.length;i++){var s0=stars[i];s0.p+=s0.v;nyX.globalAlpha=.25+.5*(Math.sin(s0.p)+1)/2;nyX.fillStyle='#ffe7a8';nyX.beginPath();nyX.arc(s0.x,s0.y,s0.r,0,6.283);nyX.fill()}
+  if(nyEl.classList.contains('bravo')&&Math.random()<(Date.now()-NY.boom<8000?.16:.06))burst();
+  nyX.globalCompositeOperation='lighter';
+  for(var j=NY.fw.length-1;j>=0;j--){var p=NY.fw[j];p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.vy=p.vy*.985+.06;p.l-=.011;
+    if(p.l<=0){NY.fw.splice(j,1);continue}nyX.globalAlpha=Math.max(0,p.l);nyX.fillStyle=p.c;nyX.beginPath();nyX.arc(p.x,p.y,p.s*p.l+.4,0,6.283);nyX.fill()}
+  nyX.globalCompositeOperation='source-over';nyX.globalAlpha=1;
+  NY.raf=requestAnimationFrame(nyDraw)}
+function renderNy(ny,s){
+  ny=ny||{};var on=!!(ny.on&&ny.target);
+  if(!on){nyEl.classList.remove('show');NY.on=false;return}
+  var yr=ny.year||new Date(ny.target).getFullYear();
+  nyEl.querySelector('.k').textContent=s.church||'';
+  nyEl.querySelector('.t').textContent=ny.title||('Bienvenue en '+yr);
+  nyEl.querySelector('.fete').innerHTML=esc(ny.end||('BONNE ANNÉE '+yr+' !')).replace(/ (\d{4})/,'<br>$1');
+  var sa=nyEl.querySelector('.s.av');sa.textContent=ny.sub||'';sa.style.display=ny.sub?'':'none';
+  var sp=nyEl.querySelector('.s.ap');sp.textContent=ny.subEnd||'';
+  if(NY.t!==ny.target){NY.t=ny.target;NY.last=-1;nyEl.classList.remove('bravo','fin10');NY.fw=[]}
+  NY.on=true;nyEl.classList.add('show');nyTick();if(!NY.raf)NY.raf=requestAnimationFrame(nyDraw)}
+
+/* ===== Horloge en direct ===== */
+var CK={};var clkEl=$('clk');
+function clkTick(){if(!CK.on){clkEl.classList.remove('show');return}var d=new Date(),p=nyPad;
+  if(CK.mode=='compte'&&CK.target){var r=Math.ceil((CK.target-Date.now())/1000);clkEl.querySelector('small').textContent=CK.label||('Nouvel An '+new Date(CK.target).getFullYear()+' dans');
+    if(r<=0){clkEl.classList.add('fin');clkEl.querySelector('small').textContent='Bonne année';clkEl.querySelector('b').textContent=new Date(CK.target).getFullYear()+' !'}
+    else{clkEl.classList.remove('fin');clkEl.querySelector('b').textContent=p(Math.floor(r/3600))+':'+p(Math.floor(r%3600/60))+':'+p(r%60)}}
+  else{clkEl.classList.remove('fin');clkEl.querySelector('small').textContent=CK.label||'Il est';clkEl.querySelector('b').textContent=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())}
+  clkEl.classList.add('show')}
+setInterval(clkTick,250);
 function apply(st){
   var s=st.settings||{};
   B.style.setProperty('--acc',s.accent||'#3E6FF0');
@@ -373,6 +456,8 @@ function apply(st){
   var th=st.th||{};$('th').querySelector('small').textContent=th.label||'Thème du jour';$('th').querySelector('b').textContent=th.text||'';
   $('th').classList.toggle('show',!!(th.on&&th.text));B.classList.toggle('th-on',!!(th.on&&th.text));
   renderTk(st.tk||{},th);
+  renderNy(st.ny,s);
+  CK=st.clk||{};if(st.ny&&st.ny.on)CK={};clkTick();
   $('demo').classList.toggle('on',!licOk(st));
   bug.classList.toggle('nolive',!s.liveDot);
   bug.classList.toggle('nolive',!s.liveDot||!!s.logo);bug.classList.toggle('show',!!(s.showBug&&(s.church||s.logo)&&!(FIX||ov.on)));
