@@ -122,7 +122,7 @@ footer{padding:10px 12px 16px;font-size:11px;color:#6b7186;text-align:center}
   <div class="msg" id="atMsg"></div>
   <div class="sep"></div>
   <div class="lab">🎆 Compte à rebours du Nouvel An (plein écran)</div>
-  <div class="row fd"><div><span class="lab">Heure cible</span><input type="text" id="nyH" value="00:00" inputmode="numeric"></div><div><span class="lab">Titre</span><input type="text" id="nyT" placeholder="Bienvenue en 2027"></div></div>
+  <div class="row fd"><div><span class="lab">Heure cible</span><input type="text" id="nyH" value="00:00" inputmode="numeric"></div><div><span class="lab">Titre</span><input type="text" id="nyT" placeholder="Bientôt 2027"></div></div>
   <div class="fd"><input type="text" id="nyS" placeholder="Sous-titre (facultatif) : Ensemble pour accueillir la nouvelle année"></div>
   <div class="row fd"><div><span class="lab">Message à minuit</span><input type="text" id="nyE" placeholder="BONNE ANNÉE 2027 !"></div><div><span class="lab">Sous-titre à minuit</span><input type="text" id="nyE2" placeholder="Que Dieu bénisse votre année"></div></div>
   <div class="btns"><button class="b go" id="nyShow">LANCER LE COMPTE À REBOURS</button><button class="b hide" id="nyHide">MASQUER</button></div>
@@ -274,7 +274,7 @@ $('atHide').onclick=function(){if(st.fs.kind=='attente'){st.fs.on=false;send()}}
 
 /* ---------- NOUVEL AN + HORLOGE ---------- */
 function nyCible(){var h=($('nyH').value.trim()||'00:00').replace(/h/i,':'),m=h.match(/^(\d{1,2})(?::(\d{2}))?$/);if(!m)return 0;var d=new Date();d.setHours(+m[1],+(m[2]||0),0,0);if(d<=new Date())d.setDate(d.getDate()+1);return d.getTime()}
-function nyLance(t,yy){var y=yy||new Date(t).getFullYear();st.ny={on:true,target:t,title:$('nyT').value.trim()||('Bienvenue en '+y),sub:$('nyS').value.trim(),end:$('nyE').value.trim()||('BONNE ANNÉE '+y+' !'),subEnd:$('nyE2').value.trim()||'Que Dieu bénisse votre nouvelle année',year:y};send()}
+function nyLance(t,yy){var y=yy||new Date(t).getFullYear();st.ny={on:true,target:t,title:$('nyT').value.trim()||('Bientôt '+y),sub:$('nyS').value.trim(),end:$('nyE').value.trim()||('BONNE ANNÉE '+y+' !'),subEnd:$('nyE2').value.trim()||'Que Dieu bénisse votre nouvelle année',year:y};send()}
 $('nyShow').onclick=function(){var t=nyCible();if(!t){$('nyMsg').textContent='Heure invalide. Exemple : 00:00';return}$('nyMsg').textContent='Compte à rebours jusqu\'au '+new Date(t).toLocaleString('fr-FR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+'.';nyLance(t)};
 $('nyTest').onclick=function(){nyLance(Date.now()+15000,new Date(nyCible()||Date.now()).getFullYear());$('nyMsg').textContent='Test : minuit simulé dans 15 secondes. Relancez ensuite le vrai compte à rebours.'};
 $('nyHide').onclick=function(){if(st.ny){st.ny.on=false;send()}};

@@ -255,17 +255,21 @@ body.tk-on #lt.m-editorial{bottom:70px}
 #ny.bravo .clk,#ny.bravo .big,#ny.bravo .t,#ny.bravo .s.av{display:none}
 #ny.bravo .fete{display:block}
 #ny .fete .l1{display:block;font:900 150px/1 Mont;letter-spacing:.02em;white-space:nowrap}
-#ny .fete .l1 span{display:inline-block;color:#fff;text-shadow:0 0 30px rgba(255,211,107,.6),0 12px 30px rgba(0,0,0,.45);opacity:0;transform:translateY(-260px) rotate(-18deg) scale(1.4);animation:nyLet .9s cubic-bezier(.2,1.5,.4,1) forwards}
-@keyframes nyLet{60%{opacity:1}100%{opacity:1;transform:none}}
-#ny .fete .l2{display:block;font:900 330px/.95 Mont;letter-spacing:-.02em;margin-top:6px;background:linear-gradient(100deg,#f2a71b 0%,#ffd36b 30%,#fffbe8 45%,#ffd36b 60%,#f2a71b 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 18px 50px rgba(0,0,0,.5)) drop-shadow(0 0 40px rgba(255,190,60,.45));opacity:0;transform:scale(3);animation:nyYear 1s cubic-bezier(.16,1,.3,1) 1.25s forwards,nyShine 2.8s linear 2.3s infinite,nyBeat 1.6s ease-in-out 2.3s infinite}
-@keyframes nyYear{0%{opacity:0;transform:scale(3);filter:blur(20px)}100%{opacity:1;transform:scale(1);filter:drop-shadow(0 18px 50px rgba(0,0,0,.5)) drop-shadow(0 0 40px rgba(255,190,60,.45))}}
-@keyframes nyShine{0%{background-position:120% 0}100%{background-position:-130% 0}}
-@keyframes nyBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
-#ny .ray{position:absolute;left:50%;top:50%;width:2600px;height:2600px;margin:-1300px 0 0 -1300px;background:repeating-conic-gradient(from 0deg,rgba(255,211,107,.10) 0deg 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0%,transparent 60%);mask:radial-gradient(circle,#000 0%,transparent 60%);opacity:0;pointer-events:none}
-#ny.bravo .ray{animation:nyRayIn 1.5s ease 1s forwards,nyRot 40s linear infinite}
+#ny .fete .l1 span{display:inline-block;color:#fff;text-shadow:0 0 30px rgba(255,211,107,.6),0 12px 30px rgba(0,0,0,.45);opacity:0;transform:translateY(-90px) scale(1.15);animation:nyLet .7s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes nyLet{0%{opacity:0;transform:translateY(-90px) scale(1.15)}40%{opacity:1}100%{opacity:1;transform:none}}
+#ny .fete .l2{display:block;position:relative;margin-top:6px;opacity:0;transform:scale(1.8);will-change:transform,opacity;animation:nyYear .7s cubic-bezier(.16,1,.3,1) .65s forwards}
+#ny .fete .l2 em{display:block;font:900 330px/.95 Mont;font-style:normal;letter-spacing:-.02em;background:linear-gradient(180deg,#fff6cf 0%,#ffd23f 38%,#ffb400 62%,#ff9500 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+#ny .fete .l2 em.glow{position:absolute;inset:0;background:none;color:#ffb400;-webkit-text-stroke:0;text-shadow:0 0 60px rgba(255,170,0,.85),0 0 140px rgba(255,140,0,.55),0 22px 50px rgba(0,0,0,.55);z-index:-1}
+@keyframes nyYear{0%{opacity:0;transform:scale(1.6)}45%{opacity:1}100%{opacity:1;transform:scale(1)}}
+#ny .fete .l2.beat{animation:nyBeat 1.8s ease-in-out infinite;opacity:1;transform:none}
+@keyframes nyBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+#ny .ray{position:absolute;left:50%;top:50%;width:1900px;height:1900px;margin:-950px 0 0 -950px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,211,107,.09) 0deg 6deg,transparent 6deg 18deg);opacity:0;pointer-events:none;will-change:transform,opacity}
+#ny .ray:after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,transparent 25%,#0b1f4d 68%)}
+#ny.bravo .ray{animation:nyRayIn 1.2s ease .9s forwards,nyRot 50s linear infinite}
 @keyframes nyRayIn{to{opacity:1}}@keyframes nyRot{to{transform:rotate(360deg)}}
-#ny .flash{position:absolute;inset:0;background:radial-gradient(circle at var(--fx,50%) var(--fy,40%),rgba(255,240,200,.55),transparent 55%);opacity:0;pointer-events:none}
-#ny .s.ap{opacity:0}#ny.bravo .s.ap{animation:nyUp .8s ease 2.4s forwards}
+#ny .flash{position:absolute;inset:0;background:radial-gradient(circle at var(--fx,50%) var(--fy,40%),rgba(255,240,200,.5),transparent 55%);opacity:0;pointer-events:none;will-change:opacity}
+#ny .fete .l1 span{will-change:transform,opacity}
+#ny .s.ap{opacity:0}#ny.bravo .s.ap{animation:nyUp .7s cubic-bezier(.16,1,.3,1) 1.5s forwards}
 @keyframes nyUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
 #ny .s.ap{display:none}#ny.bravo .s.ap{display:block}
 
@@ -385,10 +389,10 @@ function licOk(st){var c=(st.lic||'').replace(/\s+/g,''),d=st.dev||'',k=c+'|'+d+
 
 /* ===== Nouvel An ===== */
 var NY={on:false,t:0,last:-1,fw:[],raf:0,boom:0};
-var nyEl=$('ny'),nyC=nyEl.querySelector('canvas'),nyX=nyC.getContext('2d');
+var nyEl=$('ny'),nyC=nyEl.querySelector('canvas'),nyX=nyC.getContext('2d');nyX.lineCap='round';
 function nyPad(n){return n<10?'0'+n:''+n}
 function nyTick(){if(!NY.on)return;var r=Math.ceil((NY.t-Date.now())/1000);
-  if(r<=0){if(!nyEl.classList.contains('bravo')){nyEl.classList.remove('fin10');var fe2=nyEl.querySelector('.fete');fe2.innerHTML=nyTexteFete(fe2.dataset.t||'BONNE ANNÉE !');nyEl.classList.add('bravo');NY.boom=Date.now()}return}
+  if(r<=0){if(!nyEl.classList.contains('bravo')){nyEl.classList.remove('fin10');var fe2=nyEl.querySelector('.fete');fe2.innerHTML=nyTexteFete(fe2.dataset.t||'BONNE ANNÉE !');nyEl.classList.add('bravo');NY.boom=Date.now();var l2e=fe2.querySelector('.l2');if(l2e)l2e.addEventListener('animationend',function(){l2e.classList.add('beat')},{once:true})}return}
   nyEl.classList.remove('bravo');
   if(r<=10){nyEl.classList.add('fin10');var b=nyEl.querySelector('.big');if(r!==NY.last){b.textContent=r;b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse')}}
   else{nyEl.classList.remove('fin10');var h=Math.floor(r/3600),m=Math.floor(r%3600/60),x=r%60;
@@ -400,7 +404,7 @@ var stars=[];for(var i=0;i<90;i++)stars.push({x:Math.random()*1920,y:Math.random
 var PAL=[['#ffd36b','#fff3c4'],['#3E6FF0','#bcd0ff'],['#ff4f7b','#ffc2d1'],['#45e0a8','#c9ffe9'],['#c77dff','#ead2ff'],['#ffffff','#ffe9a8'],['#ff8c2b','#ffd9b0']];
 var RK=[],CF=[],flashEl=nyEl.querySelector('.flash'),flashA=0;
 function fusee(x,ty){RK.push({x:x,y:1090,vx:(Math.random()-.5)*2.2,vy:-(15+Math.random()*5),ty:ty||(140+Math.random()*380),t:[]})}
-function gerbe(x,y,big){var pal=PAL[Math.floor(Math.random()*PAL.length)],type=['pivoine','pivoine','anneau','saule','palmier','double'][Math.floor(Math.random()*6)],n=big?260:150+Math.floor(Math.random()*80),sp=big?13:8.5+Math.random()*3.5;
+function gerbe(x,y,big){var pal=PAL[Math.floor(Math.random()*PAL.length)],type=['pivoine','pivoine','anneau','saule','palmier','double'][Math.floor(Math.random()*6)],n=big?200:90+Math.floor(Math.random()*50),sp=big?13:8.5+Math.random()*3.5;if(NY.fw.length>1400)n=Math.floor(n/2);
   for(var i=0;i<n;i++){var a=Math.random()*6.283,v=sp*(type=='anneau'?.95+Math.random()*.1:Math.pow(Math.random(),.45));
     if(type=='palmier'&&i%3)continue;var c=type=='double'&&i%2?pal[1]:pal[0];
     NY.fw.push({x:x,y:y,px:x,py:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,d:type=='saule'?.006:.012+Math.random()*.006,g:type=='saule'?.05:.075,dr:type=='saule'?.975:.955,c:type=='saule'?'#ffcf5a':c,w:type=='palmier'?3.4:2.2,cr:Math.random()<.18})}
@@ -412,32 +416,32 @@ function nyDraw(){
   var X=nyX,now=Date.now(),bravo=nyEl.classList.contains('bravo');
   X.clearRect(0,0,1920,1080);
   for(var i=0;i<stars.length;i++){var s0=stars[i];s0.p+=s0.v;X.globalAlpha=.25+.5*(Math.sin(s0.p)+1)/2;X.fillStyle='#ffe7a8';X.beginPath();X.arc(s0.x,s0.y,s0.r,0,6.283);X.fill()}
-  if(bravo&&!nyWasBravo){gerbe(960,430,true);for(var k=0;k<7;k++)fusee(200+k*253,120+Math.random()*300);confettis(260);nyNext=now+700}
+  if(bravo&&!nyWasBravo){gerbe(960,430,true);for(var k=0;k<7;k++)fusee(200+k*253,120+Math.random()*300);confettis(180);nyNext=now+700}
   nyWasBravo=bravo;
-  if(bravo&&now>nyNext){var t=now-NY.boom,rate=t<15000?1:t<60000?.55:.3;var n=Math.random()<.35?2+Math.floor(Math.random()*3):1;for(var q=0;q<n;q++)fusee(150+Math.random()*1620);nyNext=now+(500+Math.random()*900)/rate;if(t<20000&&Math.random()<.5)confettis(40)}
+  if(bravo&&now>nyNext){var t=now-NY.boom,rate=t<15000?1:t<60000?.55:.3;var n=Math.random()<.35?2+Math.floor(Math.random()*3):1;for(var q=0;q<n;q++)fusee(150+Math.random()*1620);nyNext=now+(500+Math.random()*900)/rate;if(t<20000&&Math.random()<.5&&CF.length<260)confettis(30)}
   X.globalCompositeOperation='lighter';
   for(var r=RK.length-1;r>=0;r--){var k2=RK[r];k2.t.push([k2.x,k2.y]);if(k2.t.length>14)k2.t.shift();k2.x+=k2.vx;k2.y+=k2.vy;k2.vy+=.16;
-    for(var j2=0;j2<k2.t.length;j2++){X.globalAlpha=j2/k2.t.length*.8;X.fillStyle='#ffd9a0';X.beginPath();X.arc(k2.t[j2][0]+(Math.random()-.5)*2,k2.t[j2][1],1.2+j2*.12,0,6.283);X.fill()}
+    X.strokeStyle='#ffd9a0';X.lineWidth=2.5;X.globalAlpha=.7;X.beginPath();X.moveTo(k2.t[0][0],k2.t[0][1]);X.lineTo(k2.x,k2.y);X.stroke()
     X.globalAlpha=1;X.fillStyle='#fff';X.beginPath();X.arc(k2.x,k2.y,3,0,6.283);X.fill();
     if(k2.vy>-1.5||k2.y<k2.ty){gerbe(k2.x,k2.y,false);RK.splice(r,1)}}
   for(var j=NY.fw.length-1;j>=0;j--){var p=NY.fw[j];p.px=p.x;p.py=p.y;p.x+=p.vx;p.y+=p.vy;p.vx*=p.dr;p.vy=p.vy*p.dr+p.g;p.l-=p.d;
     if(p.l<=0){NY.fw.splice(j,1);continue}
-    var al=p.cr&&Math.random()<.4?0:Math.min(1,p.l*1.3);X.globalAlpha=al*.35;X.strokeStyle=p.c;X.lineWidth=p.w*3;X.lineCap='round';X.beginPath();X.moveTo(p.px,p.py);X.lineTo(p.x,p.y);X.stroke();
-    X.globalAlpha=al;X.lineWidth=p.w;X.beginPath();X.moveTo(p.px-(p.x-p.px)*1.5,p.py-(p.y-p.py)*1.5);X.lineTo(p.x,p.y);X.stroke()}
+    var al=p.cr&&Math.random()<.4?0:Math.min(1,p.l*1.3);X.globalAlpha=al;X.strokeStyle=p.c;X.lineWidth=p.w;X.beginPath();X.moveTo(p.px-(p.x-p.px)*2,p.py-(p.y-p.py)*2);X.lineTo(p.x,p.y);X.stroke()}
   X.globalCompositeOperation='source-over';
   for(var c=CF.length-1;c>=0;c--){var f=CF[c];f.o+=.06;f.x+=f.vx+Math.sin(f.o)*1.2;f.y+=f.vy;f.r+=f.vr;if(f.y>1120){CF.splice(c,1);continue}
-    X.save();X.translate(f.x,f.y);X.rotate(f.r);X.scale(1,Math.abs(Math.cos(f.o*1.3)));X.globalAlpha=.95;X.fillStyle=f.c;X.fillRect(-f.w/2,-f.h/2,f.w,f.h);X.restore()}
+    var co=Math.cos(f.r),si=Math.sin(f.r),sc=Math.abs(Math.cos(f.o*1.3));X.setTransform(co,si,-si*sc,co*sc,f.x,f.y);X.fillStyle=f.c;X.fillRect(-f.w/2,-f.h/2,f.w,f.h)}
+  X.setTransform(1,0,0,1,0,0);
   X.globalAlpha=1;
   if(flashA>0){flashA=Math.max(0,flashA-.04)}flashEl.style.opacity=flashA;
   NY.raf=requestAnimationFrame(nyDraw)}
 function nyTexteFete(txt){var m=String(txt).match(/^(.*?)\s*(\d{4}\s*!?)\s*$/),l1=m?m[1]:txt,l2=m?m[2]:'';
-  return '<span class="l1">'+l1.split('').map(function(ch,i){return ch==' '?'<span style="animation-delay:'+(i*.06)+'s">&nbsp;</span>':'<span style="animation-delay:'+(i*.06)+'s">'+esc(ch)+'</span>'}).join('')+'</span>'+(l2?'<span class="l2">'+esc(l2)+'</span>':'')}
+  return '<span class="l1">'+l1.split('').map(function(ch,i){return ch==' '?'<span style="animation-delay:'+(i*.04)+'s">&nbsp;</span>':'<span style="animation-delay:'+(i*.04)+'s">'+esc(ch)+'</span>'}).join('')+'</span>'+(l2?'<span class="l2"><em class="glow">'+esc(l2)+'</em><em>'+esc(l2)+'</em></span>':'')}
 function renderNy(ny,s){
   ny=ny||{};var on=!!(ny.on&&ny.target);
   if(!on){nyEl.classList.remove('show');NY.on=false;return}
   var yr=ny.year||new Date(ny.target).getFullYear();
   nyEl.querySelector('.k').textContent=s.church||'';
-  nyEl.querySelector('.t').textContent=ny.title||('Bienvenue en '+yr);
+  nyEl.querySelector('.t').textContent=ny.title||('Bientôt '+yr);
   var fe=nyEl.querySelector('.fete'),ft=ny.end||('BONNE ANNÉE '+yr+' !');if(fe.dataset.t!==ft){fe.dataset.t=ft;fe.innerHTML=nyTexteFete(ft)}
   var sa=nyEl.querySelector('.s.av');sa.textContent=ny.sub||'';sa.style.display=ny.sub?'':'none';
   var sp=nyEl.querySelector('.s.ap');sp.textContent=ny.subEnd||'';
