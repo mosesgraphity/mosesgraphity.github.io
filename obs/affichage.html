@@ -251,10 +251,22 @@ body.tk-on #lt.m-editorial{bottom:70px}
 #ny.fin10 .clk{display:none}#ny.fin10 .big{display:block}
 #ny.fin10 .big.pulse{animation:nyPulse .9s cubic-bezier(.2,.8,.2,1)}
 @keyframes nyPulse{0%{transform:scale(1.35);opacity:.3}100%{transform:scale(1);opacity:1}}
-#ny .fete{display:none}
+#ny .fete{display:none;position:relative}
 #ny.bravo .clk,#ny.bravo .big,#ny.bravo .t,#ny.bravo .s.av{display:none}
-#ny.bravo .fete{display:block;font:900 170px/1.02 Mont;letter-spacing:-.02em;background:linear-gradient(180deg,#fff7d6 0%,#ffd36b 45%,#f2a71b 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 14px 40px rgba(0,0,0,.45));animation:nyIn 1.2s cubic-bezier(.2,.8,.2,1)}
-@keyframes nyIn{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
+#ny.bravo .fete{display:block}
+#ny .fete .l1{display:block;font:900 150px/1 Mont;letter-spacing:.02em;white-space:nowrap}
+#ny .fete .l1 span{display:inline-block;color:#fff;text-shadow:0 0 30px rgba(255,211,107,.6),0 12px 30px rgba(0,0,0,.45);opacity:0;transform:translateY(-260px) rotate(-18deg) scale(1.4);animation:nyLet .9s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes nyLet{60%{opacity:1}100%{opacity:1;transform:none}}
+#ny .fete .l2{display:block;font:900 330px/.95 Mont;letter-spacing:-.02em;margin-top:6px;background:linear-gradient(100deg,#f2a71b 0%,#ffd36b 30%,#fffbe8 45%,#ffd36b 60%,#f2a71b 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 18px 50px rgba(0,0,0,.5)) drop-shadow(0 0 40px rgba(255,190,60,.45));opacity:0;transform:scale(3);animation:nyYear 1s cubic-bezier(.16,1,.3,1) 1.25s forwards,nyShine 2.8s linear 2.3s infinite,nyBeat 1.6s ease-in-out 2.3s infinite}
+@keyframes nyYear{0%{opacity:0;transform:scale(3);filter:blur(20px)}100%{opacity:1;transform:scale(1);filter:drop-shadow(0 18px 50px rgba(0,0,0,.5)) drop-shadow(0 0 40px rgba(255,190,60,.45))}}
+@keyframes nyShine{0%{background-position:120% 0}100%{background-position:-130% 0}}
+@keyframes nyBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+#ny .ray{position:absolute;left:50%;top:50%;width:2600px;height:2600px;margin:-1300px 0 0 -1300px;background:repeating-conic-gradient(from 0deg,rgba(255,211,107,.10) 0deg 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0%,transparent 60%);mask:radial-gradient(circle,#000 0%,transparent 60%);opacity:0;pointer-events:none}
+#ny.bravo .ray{animation:nyRayIn 1.5s ease 1s forwards,nyRot 40s linear infinite}
+@keyframes nyRayIn{to{opacity:1}}@keyframes nyRot{to{transform:rotate(360deg)}}
+#ny .flash{position:absolute;inset:0;background:radial-gradient(circle at var(--fx,50%) var(--fy,40%),rgba(255,240,200,.55),transparent 55%);opacity:0;pointer-events:none}
+#ny .s.ap{opacity:0}#ny.bravo .s.ap{animation:nyUp .8s ease 2.4s forwards}
+@keyframes nyUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
 #ny .s.ap{display:none}#ny.bravo .s.ap{display:block}
 
 /* ===== HORLOGE EN DIRECT (petit, en haut au centre) ===== */
@@ -277,7 +289,7 @@ body.tk-on #lt.m-editorial{bottom:70px}
 <div id="bg"><div class="fond"></div></div>
 <div id="fs" class="layer"><div class="box"><div class="lg"></div><div class="k"></div><div class="t"></div><div class="cd"></div><div class="s"></div><div class="line"></div></div></div>
 <div id="clk"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><div><small></small><b></b></div></div>
-<div id="ny" class="layer"><canvas width="1920" height="1080"></canvas><div class="in"><div class="k"></div><div class="t"></div><div class="clk"><div class="u"><b class="h">00</b><small>HEURES</small></div><div class="sep">:</div><div class="u"><b class="m">00</b><small>MINUTES</small></div><div class="sep">:</div><div class="u"><b class="x">00</b><small>SECONDES</small></div></div><div class="big"></div><div class="fete"></div><div class="s av"></div><div class="s ap"></div></div></div>
+<div id="ny" class="layer"><div class="ray"></div><canvas width="1920" height="1080"></canvas><div class="flash"></div><div class="in"><div class="k"></div><div class="t"></div><div class="clk"><div class="u"><b class="h">00</b><small>HEURES</small></div><div class="sep">:</div><div class="u"><b class="m">00</b><small>MINUTES</small></div><div class="sep">:</div><div class="u"><b class="x">00</b><small>SECONDES</small></div></div><div class="big"></div><div class="fete"></div><div class="s av"></div><div class="s ap"></div></div></div>
 <div id="demo"><div class="w">DÉMO</div><div class="p">VERSION DÉMO · Live Église · MOSES GRAPHITY · 64 37 95 97</div></div>
 <script src="noble.min.js"></script>
 <script>
@@ -376,38 +388,60 @@ var NY={on:false,t:0,last:-1,fw:[],raf:0,boom:0};
 var nyEl=$('ny'),nyC=nyEl.querySelector('canvas'),nyX=nyC.getContext('2d');
 function nyPad(n){return n<10?'0'+n:''+n}
 function nyTick(){if(!NY.on)return;var r=Math.ceil((NY.t-Date.now())/1000);
-  if(r<=0){if(!nyEl.classList.contains('bravo')){nyEl.classList.remove('fin10');nyEl.classList.add('bravo');NY.boom=Date.now()}return}
+  if(r<=0){if(!nyEl.classList.contains('bravo')){nyEl.classList.remove('fin10');var fe2=nyEl.querySelector('.fete');fe2.innerHTML=nyTexteFete(fe2.dataset.t||'BONNE ANNÉE !');nyEl.classList.add('bravo');NY.boom=Date.now()}return}
   nyEl.classList.remove('bravo');
   if(r<=10){nyEl.classList.add('fin10');var b=nyEl.querySelector('.big');if(r!==NY.last){b.textContent=r;b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse')}}
   else{nyEl.classList.remove('fin10');var h=Math.floor(r/3600),m=Math.floor(r%3600/60),x=r%60;
     nyEl.querySelector('.h').textContent=nyPad(h);nyEl.querySelector('.m').textContent=nyPad(m);nyEl.querySelector('.x').textContent=nyPad(x)}
   NY.last=r}
 setInterval(nyTick,200);
-/* étincelles d'ambiance + feux d'artifice */
+/* étincelles d'ambiance + vrais feux d'artifice (fusées, traînées, gerbes, confettis) */
 var stars=[];for(var i=0;i<90;i++)stars.push({x:Math.random()*1920,y:Math.random()*1080,r:.6+Math.random()*2.2,p:Math.random()*6.28,v:.01+Math.random()*.03});
-var COL=['#ffd36b','#ffffff','#3E6FF0','#ff6b8b','#7cf2c8','#f2a71b'];
-function burst(){var x=260+Math.random()*1400,y=160+Math.random()*420,c=COL[Math.floor(Math.random()*COL.length)],n=90+Math.floor(Math.random()*60);
-  for(var i=0;i<n;i++){var a=Math.random()*6.283,sp=2+Math.random()*7;NY.fw.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,c:Math.random()<.25?'#fff':c,s:2+Math.random()*2.5})}}
+var PAL=[['#ffd36b','#fff3c4'],['#3E6FF0','#bcd0ff'],['#ff4f7b','#ffc2d1'],['#45e0a8','#c9ffe9'],['#c77dff','#ead2ff'],['#ffffff','#ffe9a8'],['#ff8c2b','#ffd9b0']];
+var RK=[],CF=[],flashEl=nyEl.querySelector('.flash'),flashA=0;
+function fusee(x,ty){RK.push({x:x,y:1090,vx:(Math.random()-.5)*2.2,vy:-(15+Math.random()*5),ty:ty||(140+Math.random()*380),t:[]})}
+function gerbe(x,y,big){var pal=PAL[Math.floor(Math.random()*PAL.length)],type=['pivoine','pivoine','anneau','saule','palmier','double'][Math.floor(Math.random()*6)],n=big?260:150+Math.floor(Math.random()*80),sp=big?13:8.5+Math.random()*3.5;
+  for(var i=0;i<n;i++){var a=Math.random()*6.283,v=sp*(type=='anneau'?.95+Math.random()*.1:Math.pow(Math.random(),.45));
+    if(type=='palmier'&&i%3)continue;var c=type=='double'&&i%2?pal[1]:pal[0];
+    NY.fw.push({x:x,y:y,px:x,py:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,d:type=='saule'?.006:.012+Math.random()*.006,g:type=='saule'?.05:.075,dr:type=='saule'?.975:.955,c:type=='saule'?'#ffcf5a':c,w:type=='palmier'?3.4:2.2,cr:Math.random()<.18})}
+  flashA=big?.9:.45;flashEl.style.setProperty('--fx',(x/19.2)+'%');flashEl.style.setProperty('--fy',(y/10.8)+'%')}
+function confettis(n){for(var i=0;i<n;i++){var p=PAL[Math.floor(Math.random()*PAL.length)][0];CF.push({x:Math.random()*1920,y:-30-Math.random()*400,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,r:Math.random()*6.28,vr:(Math.random()-.5)*.25,w:10+Math.random()*10,h:6+Math.random()*8,c:p,o:Math.random()*6.28})}}
+var nyWasBravo=false,nyNext=0;
 function nyDraw(){
   if(!NY.on){NY.raf=0;return}
-  nyX.clearRect(0,0,1920,1080);
-  for(var i=0;i<stars.length;i++){var s0=stars[i];s0.p+=s0.v;nyX.globalAlpha=.25+.5*(Math.sin(s0.p)+1)/2;nyX.fillStyle='#ffe7a8';nyX.beginPath();nyX.arc(s0.x,s0.y,s0.r,0,6.283);nyX.fill()}
-  if(nyEl.classList.contains('bravo')&&Math.random()<(Date.now()-NY.boom<8000?.16:.06))burst();
-  nyX.globalCompositeOperation='lighter';
-  for(var j=NY.fw.length-1;j>=0;j--){var p=NY.fw[j];p.x+=p.vx;p.y+=p.vy;p.vx*=.985;p.vy=p.vy*.985+.06;p.l-=.011;
-    if(p.l<=0){NY.fw.splice(j,1);continue}nyX.globalAlpha=Math.max(0,p.l);nyX.fillStyle=p.c;nyX.beginPath();nyX.arc(p.x,p.y,p.s*p.l+.4,0,6.283);nyX.fill()}
-  nyX.globalCompositeOperation='source-over';nyX.globalAlpha=1;
+  var X=nyX,now=Date.now(),bravo=nyEl.classList.contains('bravo');
+  X.clearRect(0,0,1920,1080);
+  for(var i=0;i<stars.length;i++){var s0=stars[i];s0.p+=s0.v;X.globalAlpha=.25+.5*(Math.sin(s0.p)+1)/2;X.fillStyle='#ffe7a8';X.beginPath();X.arc(s0.x,s0.y,s0.r,0,6.283);X.fill()}
+  if(bravo&&!nyWasBravo){gerbe(960,430,true);for(var k=0;k<7;k++)fusee(200+k*253,120+Math.random()*300);confettis(260);nyNext=now+700}
+  nyWasBravo=bravo;
+  if(bravo&&now>nyNext){var t=now-NY.boom,rate=t<15000?1:t<60000?.55:.3;var n=Math.random()<.35?2+Math.floor(Math.random()*3):1;for(var q=0;q<n;q++)fusee(150+Math.random()*1620);nyNext=now+(500+Math.random()*900)/rate;if(t<20000&&Math.random()<.5)confettis(40)}
+  X.globalCompositeOperation='lighter';
+  for(var r=RK.length-1;r>=0;r--){var k2=RK[r];k2.t.push([k2.x,k2.y]);if(k2.t.length>14)k2.t.shift();k2.x+=k2.vx;k2.y+=k2.vy;k2.vy+=.16;
+    for(var j2=0;j2<k2.t.length;j2++){X.globalAlpha=j2/k2.t.length*.8;X.fillStyle='#ffd9a0';X.beginPath();X.arc(k2.t[j2][0]+(Math.random()-.5)*2,k2.t[j2][1],1.2+j2*.12,0,6.283);X.fill()}
+    X.globalAlpha=1;X.fillStyle='#fff';X.beginPath();X.arc(k2.x,k2.y,3,0,6.283);X.fill();
+    if(k2.vy>-1.5||k2.y<k2.ty){gerbe(k2.x,k2.y,false);RK.splice(r,1)}}
+  for(var j=NY.fw.length-1;j>=0;j--){var p=NY.fw[j];p.px=p.x;p.py=p.y;p.x+=p.vx;p.y+=p.vy;p.vx*=p.dr;p.vy=p.vy*p.dr+p.g;p.l-=p.d;
+    if(p.l<=0){NY.fw.splice(j,1);continue}
+    var al=p.cr&&Math.random()<.4?0:Math.min(1,p.l*1.3);X.globalAlpha=al*.35;X.strokeStyle=p.c;X.lineWidth=p.w*3;X.lineCap='round';X.beginPath();X.moveTo(p.px,p.py);X.lineTo(p.x,p.y);X.stroke();
+    X.globalAlpha=al;X.lineWidth=p.w;X.beginPath();X.moveTo(p.px-(p.x-p.px)*1.5,p.py-(p.y-p.py)*1.5);X.lineTo(p.x,p.y);X.stroke()}
+  X.globalCompositeOperation='source-over';
+  for(var c=CF.length-1;c>=0;c--){var f=CF[c];f.o+=.06;f.x+=f.vx+Math.sin(f.o)*1.2;f.y+=f.vy;f.r+=f.vr;if(f.y>1120){CF.splice(c,1);continue}
+    X.save();X.translate(f.x,f.y);X.rotate(f.r);X.scale(1,Math.abs(Math.cos(f.o*1.3)));X.globalAlpha=.95;X.fillStyle=f.c;X.fillRect(-f.w/2,-f.h/2,f.w,f.h);X.restore()}
+  X.globalAlpha=1;
+  if(flashA>0){flashA=Math.max(0,flashA-.04)}flashEl.style.opacity=flashA;
   NY.raf=requestAnimationFrame(nyDraw)}
+function nyTexteFete(txt){var m=String(txt).match(/^(.*?)\s*(\d{4}\s*!?)\s*$/),l1=m?m[1]:txt,l2=m?m[2]:'';
+  return '<span class="l1">'+l1.split('').map(function(ch,i){return ch==' '?'<span style="animation-delay:'+(i*.06)+'s">&nbsp;</span>':'<span style="animation-delay:'+(i*.06)+'s">'+esc(ch)+'</span>'}).join('')+'</span>'+(l2?'<span class="l2">'+esc(l2)+'</span>':'')}
 function renderNy(ny,s){
   ny=ny||{};var on=!!(ny.on&&ny.target);
   if(!on){nyEl.classList.remove('show');NY.on=false;return}
   var yr=ny.year||new Date(ny.target).getFullYear();
   nyEl.querySelector('.k').textContent=s.church||'';
   nyEl.querySelector('.t').textContent=ny.title||('Bienvenue en '+yr);
-  nyEl.querySelector('.fete').innerHTML=esc(ny.end||('BONNE ANNÉE '+yr+' !')).replace(/ (\d{4})/,'<br>$1');
+  var fe=nyEl.querySelector('.fete'),ft=ny.end||('BONNE ANNÉE '+yr+' !');if(fe.dataset.t!==ft){fe.dataset.t=ft;fe.innerHTML=nyTexteFete(ft)}
   var sa=nyEl.querySelector('.s.av');sa.textContent=ny.sub||'';sa.style.display=ny.sub?'':'none';
   var sp=nyEl.querySelector('.s.ap');sp.textContent=ny.subEnd||'';
-  if(NY.t!==ny.target){NY.t=ny.target;NY.last=-1;nyEl.classList.remove('bravo','fin10');NY.fw=[]}
+  if(NY.t!==ny.target){NY.t=ny.target;NY.last=-1;nyEl.classList.remove('bravo','fin10');NY.fw=[];RK=[];CF=[];nyWasBravo=false}
   NY.on=true;nyEl.classList.add('show');nyTick();if(!NY.raf)NY.raf=requestAnimationFrame(nyDraw)}
 
 /* ===== Horloge en direct ===== */
