@@ -40,12 +40,25 @@ main{padding:12px;display:flex;flex-direction:column;gap:12px}
 .stats{display:flex;justify-content:space-between;font-size:11.5px;color:var(--m);margin-top:8px}.stats b{color:#fff}
 .tools{display:flex;gap:6px;margin-top:8px}.tools button{flex:1}
 footer{text-align:center;font-size:11px;color:#59607a;padding:6px 0 calc(14px + env(safe-area-inset-bottom))}
+
+/* ---- mode plein écran (viseur) ---- */
+body.full header,body.full main,body.full footer{display:none}
+body.full .vid{position:fixed;inset:0;margin:0;border:0;border-radius:0;aspect-ratio:auto;z-index:5}
+body.full .vid video{object-fit:contain}
+.fbar{position:fixed;z-index:6;left:0;right:0;bottom:0;display:none;gap:10px;justify-content:center;padding:12px calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));background:linear-gradient(transparent,rgba(0,0,0,.65));transition:opacity .3s}
+body.full .fbar{display:flex}body.full.calm .fbar{opacity:0;pointer-events:none}
+.fbar button{background:rgba(20,27,47,.85);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:11px 16px;font:700 13px Mont;backdrop-filter:blur(6px)}
+.fbar .cd{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));background:rgba(0,0,0,.55);border-radius:8px;padding:5px 9px;font:800 12px Mont;letter-spacing:.12em}
+body.full .vid .ov{top:calc(10px + env(safe-area-inset-top));left:auto;right:calc(86px + env(safe-area-inset-right))}
+body.full .vid .rec{top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}
+.fullbtn{margin-top:8px}
 .hide{display:none!important}
 </style>
 </head>
 <body>
 <header><h1>Caméra Live<small>MOSES GRAPHITY</small></h1><span class="st" id="st"><i></i><span>Hors ligne</span></span></header>
 <div class="vid" id="vbox"><video id="v" playsinline muted autoplay></video><div class="ph" id="ph">Appuyez sur « Démarrer la caméra » et autorisez l'accès.</div><div class="ov" id="info"></div><div class="rec">EN DIRECT</div></div>
+<div class="fbar" id="fbar"><span class="cd" id="fcode"></span><button id="fSet">⚙ Réglages</button><button id="fFlip">⟲ Caméra</button><button id="fZoom" class="hide">×1</button></div>
 <main>
   <div class="card" id="setup">
     <div class="lab">Caméra</div>
@@ -64,7 +77,7 @@ footer{text-align:center;font-size:11px;color:#59607a;padding:6px 0 calc(14px + 
     <div class="link" id="lnk"></div>
     <div class="row"><button class="btn sec" id="cp">Copier le lien OBS</button><button class="btn sec" id="sh">Envoyer (WhatsApp…)</button></div>
     <div class="link" style="margin:10px 0 0;color:var(--m)">Régler depuis le PC : <span id="lnk2" style="color:#8fb0ff"></span></div>
-    <div class="tools"><button class="btn sec" id="flip">Changer de caméra</button><button class="btn sec hide" id="torch">Lampe</button></div>
+    <div class="tools"><button class="btn sec" id="flip">Changer de caméra</button><button class="btn sec" id="full">⛶ Plein écran</button><button class="btn sec hide" id="torch">Lampe</button></div>
     <div class="tools hide" id="zooms"></div>
     <div class="stats"><span>Image : <b id="sRes">–</b></span><span>Débit : <b id="sBr">–</b></span><span>OBS : <b id="sN">0</b></span></div>
   </div>
@@ -113,18 +126,18 @@ function startPeer(){if(peer&&!peer.destroyed)return;status('Connexion…','wait
   peer.on('connection',function(conn){if(conn.metadata&&conn.metadata.role=='ctl'){ctlAdd(conn);return}conn.on('open',function(){callObs(conn.peer)});conn.on('data',function(d){if(d==='again')callObs(conn.peer)})});
   peer.on('disconnected',function(){status('Reconnexion…','wait');setTimeout(function(){if(peer&&!peer.destroyed)peer.reconnect()},1500)});
   peer.on('error',function(e){if(e.type=='unavailable-id'){status('Code déjà utilisé, nouvel essai…','wait');peer.destroy();peer=null;setTimeout(startPeer,4000)}else if(e.type=='network'||e.type=='server-error'||e.type=='socket-error'){status('Réseau instable…','wait');setTimeout(function(){if(peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()},3000)}})}
-function showTrack(){var v=$('v');v.srcObject=stream;$('ph').classList.add('hide');var tr=stream.getVideoTracks()[0],s=tr.getSettings();$('info').textContent=(s.width||'?')+'×'+(s.height||'?')+' · '+Math.round(s.frameRate||cfg.fps)+' i/s';$('sRes').textContent=(s.height||'?')+'p';
+function showTrack(){var v=$('v');v.srcObject=stream;v.muted=true;var pp=v.play();if(pp)pp.catch(function(){});$('ph').classList.add('hide');var tr=stream.getVideoTracks()[0],s=tr.getSettings();$('info').textContent=(s.width||'?')+'×'+(s.height||'?')+' · '+Math.round(s.frameRate||cfg.fps)+' i/s';$('sRes').textContent=(s.height||'?')+'p';
   try{tr.contentHint='motion'}catch(e){}
   var cap=tr.getCapabilities?tr.getCapabilities():{};$('torch').classList.toggle('hide',!cap.torch);
   var z=$('zooms');z.innerHTML='';if(cap.zoom&&cap.zoom.max>1){z.classList.remove('hide');[1,1.5,2,3].filter(function(x){return x<=cap.zoom.max}).forEach(function(x){var b=document.createElement('button');b.className='btn sec';b.textContent='×'+x;b.onclick=function(){tr.applyConstraints({advanced:[{zoom:x}]}).catch(function(){})};z.appendChild(b)})}else z.classList.add('hide')}
 var torchOn=false;$('torch').onclick=function(){var tr=stream&&stream.getVideoTracks()[0];if(!tr)return;torchOn=!torchOn;tr.applyConstraints({advanced:[{torch:torchOn}]}).catch(function(){})};
 async function start(){try{$('go').disabled=true;$('go').textContent='Ouverture de la caméra…';stream=await getCam()}catch(e){$('go').disabled=false;$('go').textContent='DÉMARRER LA CAMÉRA';alertMsg('Impossible d\'ouvrir la caméra. Autorisez l\'accès dans les réglages du navigateur, puis réessayez.');return}
   showTrack();$('go').classList.add('hide');$('live').classList.remove('hide');$('stop').classList.remove('hide');$('aide').classList.add('hide');
-  startPeer();lock();clearInterval(stT);stT=setInterval(stats,1500)}
+  startPeer();lock();clearInterval(stT);stT=setInterval(stats,1500);full(true)}
 async function restart(){var old=stream;try{stream=await getCam()}catch(e){return}showTrack();Object.keys(calls).forEach(function(id){var c=calls[id],pc=c.peerConnection;if(!pc)return;pc.getSenders().forEach(function(s){if(!s.track)return;var nt=stream.getTracks().filter(function(t){return t.kind==s.track.kind})[0];if(nt)s.replaceTrack(nt)});tune(c)});
   if(old)old.getTracks().forEach(function(t){t.stop()});
   var needAudio=!!cfg.au,hasAudio=Object.keys(calls).some(function(id){var pc=calls[id].peerConnection;return pc&&pc.getSenders().some(function(s){return s.track&&s.track.kind=='audio'})});if(needAudio!==hasAudio)Object.keys(calls).forEach(callObs)}
-function stop(){Object.keys(calls).forEach(function(id){try{calls[id].close()}catch(e){}});calls={};if(peer){peer.destroy();peer=null}if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
+function stop(){full(false);Object.keys(calls).forEach(function(id){try{calls[id].close()}catch(e){}});calls={};if(peer){peer.destroy();peer=null}if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
   $('v').srcObject=null;$('ph').classList.remove('hide');$('info').textContent='';$('go').disabled=false;$('go').textContent='DÉMARRER LA CAMÉRA';$('go').classList.remove('hide');$('live').classList.add('hide');$('stop').classList.add('hide');$('aide').classList.remove('hide');$('vbox').classList.remove('live');status('Hors ligne');clearInterval(stT);if(wl){wl.release().catch(function(){});wl=null}}
 
 /* ---------- PILOTAGE À DISTANCE (depuis le PC) ---------- */
@@ -141,6 +154,15 @@ function ctlAdd(conn){conn.on('open',function(){ctls.push(conn);ctlSend()});conn
     setTimeout(ctlSend,400)})}
 var BAT=null;try{navigator.getBattery&&navigator.getBattery().then(function(b){function u(){BAT=Math.round(b.level*100)+(b.charging?'+':'')}u();b.addEventListener('levelchange',u);b.addEventListener('chargingchange',u)})}catch(e){}
 setInterval(function(){if(ctls.length)ctlSend()},2000);
+
+/* ---- viseur plein écran ---- */
+var calmT;function calm(){clearTimeout(calmT);document.body.classList.remove('calm');calmT=setTimeout(function(){document.body.classList.add('calm')},3500)}
+function full(on){document.body.classList.toggle('full',on);$('fcode').textContent=CODE;if(on){calm();try{var d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d)}catch(e){}try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(function(){})}catch(e){}}else{try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}zoomBtn()}
+$('full').onclick=function(){full(true)};$('fSet').onclick=function(e){e.stopPropagation();full(false)};
+$('fFlip').onclick=function(e){e.stopPropagation();calm();$('flip').click()};
+var ZL=[1,2,3],zi=0;function zoomBtn(){var tr=stream&&stream.getVideoTracks()[0],cap=tr&&tr.getCapabilities?tr.getCapabilities():{};var ok=cap.zoom&&cap.zoom.max>1;$('fZoom').classList.toggle('hide',!ok);if(ok){ZL=[1,2,3,5].filter(function(x){return x<=cap.zoom.max});$('fZoom').textContent='×'+ZL[zi%ZL.length]}}
+$('fZoom').onclick=function(e){e.stopPropagation();calm();zi=(zi+1)%ZL.length;var tr=stream&&stream.getVideoTracks()[0];if(tr)tr.applyConstraints({advanced:[{zoom:ZL[zi]}]}).catch(function(){});zoomBtn()};
+$('vbox').addEventListener('click',function(){if(document.body.classList.contains('full'))calm()});
 $('go').onclick=start;$('stop').onclick=stop;
 $('flip').onclick=function(){cfg.f=cfg.f=='user'?'environment':'user';save();chipSet('cams','f',cfg.f,function(v){cfg.f=v;save();if(stream)restart()});restart()};
 function alertMsg(t){var p=$('ph');p.textContent=t;p.classList.remove('hide')}
