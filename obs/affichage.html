@@ -569,7 +569,7 @@ function apply(st){
 /* ---------- CADRE AUTOMATIQUE SELON LA SCÈNE OBS ---------- */
 var SCN={cur:'',list:[]},lastSt=null;
 function scnGuess(n){n=(n||'').toUpperCase();if(/VERS/.test(n))return 'verset';if(/INTERPR|DUO|2 ?CAM/.test(n))return 'duo';if(/INCRUST/.test(n))return 'incrust';if(/MULTI|3 ?CAM/.test(n))return 'multi';if(/BANDEAU/.test(n))return 'bandeau';if(/ORATEUR|PASTEUR|PR[EÉ]DIC/.test(n))return 'orateur';return ''}
-function scnReport(){try{localStorage.setItem('mg-live-eglise-scenes',JSON.stringify({cur:SCN.cur,list:SCN.list,ts:Date.now()}))}catch(e){}}
+function scnReport(){try{var o=JSON.parse(localStorage.getItem('mg-live-eglise-scenes')||'{}'),l=(o.list||[]).slice();SCN.list.forEach(function(n){if(l.indexOf(n)<0)l.push(n)});if(SCN.cur&&l.indexOf(SCN.cur)<0)l.push(SCN.cur);if(SCN.list.length)l=SCN.list.concat(l.filter(function(n){return SCN.list.indexOf(n)<0&&n===SCN.cur}));localStorage.setItem('mg-live-eglise-scenes',JSON.stringify({cur:SCN.cur,list:l,ts:Date.now()}))}catch(e){}}
 function effOv(ov,s){if(FIX||!s.autoScene||!SCN.cur)return ov;var m=(s.sceneMap||{})[SCN.cur];if(m==null||m==='')m=scnGuess(SCN.cur);
   if(m=='manuel'||!m)return ov;if(m=='aucun')return Object.assign({},ov,{on:false});return LAY[m]?Object.assign({},ov,{on:true,layout:m}):ov}
 if(window.obsstudio){
