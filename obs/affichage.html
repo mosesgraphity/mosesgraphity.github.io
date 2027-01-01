@@ -521,13 +521,14 @@ function renderAn(a){a=a||{};var on=!!(a.on&&(a.t||a.img));
     if(sty=='machine')anEl.style.setProperty('--sd',((AN.n||0)*.055+.2).toFixed(2)+'s');}
   void anEl.offsetWidth;anEl.classList.add('on')}
 function apply(st){
+  lastSt=st;
   var s=st.settings||{};
   B.style.setProperty('--acc',s.accent||'#3E6FF0');
   B.style.setProperty('--d',(s.speed||.6)+'s');
   B.className='tr-'+(s.trans||'fondu')+' pos-'+(s.pos||'gauche');
   var fs=st.fs||{},bg=$('bg');
   if(fs.on&&fs.bg&&fs.bg!='aucun'){paint(bg.firstChild,fs.bg,s.bgImg);bg.classList.add('on')}else bg.classList.remove('on');
-  var ov=st.ov||{};renderOv(ov,s);
+  var ov=effOv(st.ov||{},s);renderOv(ov,s);
   var fm=s.mFs||'centre',fk=JSON.stringify([fs.kind,fs.title,fs.html,fs.sub,fs.kicker,fm,fs.target,fs.kind=='attente'&&s.logo?s.logo.length:0]);
   swap('fs',!!fs.on,function(){
     var el=$('fs'),v=fs.kind=='verset',at=fs.kind=='attente';el.className='layer '+(v?'verset f-'+fm:at?'titre attente':'titre');
@@ -563,6 +564,19 @@ function apply(st){
   $('demo').classList.toggle('on',!licOk(st));
   bug.classList.toggle('nolive',!s.liveDot);
   bug.classList.toggle('nolive',!s.liveDot||!!s.logo);bug.classList.toggle('show',!!(s.showBug&&(s.church||s.logo)&&!(FIX||ov.on)));
+}
+
+/* ---------- CADRE AUTOMATIQUE SELON LA SCÈNE OBS ---------- */
+var SCN={cur:'',list:[]},lastSt=null;
+function scnGuess(n){n=(n||'').toUpperCase();if(/VERS/.test(n))return 'verset';if(/INTERPR|DUO|2 ?CAM/.test(n))return 'duo';if(/INCRUST/.test(n))return 'incrust';if(/MULTI|3 ?CAM/.test(n))return 'multi';if(/BANDEAU/.test(n))return 'bandeau';if(/ORATEUR|PASTEUR|PR[EÉ]DIC/.test(n))return 'orateur';return ''}
+function scnReport(){try{localStorage.setItem('mg-live-eglise-scenes',JSON.stringify({cur:SCN.cur,list:SCN.list,ts:Date.now()}))}catch(e){}}
+function effOv(ov,s){if(FIX||!s.autoScene||!SCN.cur)return ov;var m=(s.sceneMap||{})[SCN.cur];if(m==null||m==='')m=scnGuess(SCN.cur);
+  if(m=='manuel'||!m)return ov;if(m=='aucun')return Object.assign({},ov,{on:false});return LAY[m]?Object.assign({},ov,{on:true,layout:m}):ov}
+if(window.obsstudio){
+  var scnList=function(){try{obsstudio.getScenes&&obsstudio.getScenes(function(l){SCN.list=l||[];scnReport()})}catch(e){}};
+  try{obsstudio.getCurrentScene&&obsstudio.getCurrentScene(function(sc){if(sc&&sc.name){SCN.cur=sc.name;scnReport();if(lastSt)apply(lastSt)}})}catch(e){}
+  scnList();setInterval(scnList,8000);
+  window.addEventListener('obsSceneChanged',function(e){if(e.detail&&e.detail.name){SCN.cur=e.detail.name;scnReport();if(lastSt)apply(lastSt)}});
 }
 function recv(st){if(!st||!st.ts||st.ts<=last)return;last=st.ts;apply(st)}
 function poll(){try{var v=localStorage.getItem(KEY);if(v)recv(JSON.parse(v))}catch(e){}}
