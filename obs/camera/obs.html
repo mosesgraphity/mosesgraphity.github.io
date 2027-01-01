@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Caméra Live · OBS</title>
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Mont;font-weight:600;src:url(../../assets/montserrat-latin-600-normal.woff2) format('woff2')}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .4s}
+video.on{opacity:1}
+body.cover video{object-fit:cover}
+#w{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);font:600 26px Mont,Arial,sans-serif;color:#fff;background:rgba(8,14,34,.82);border:1.5px solid rgba(255,255,255,.15);border-radius:999px;padding:14px 30px;white-space:nowrap;transition:opacity .4s}
+#w.off{opacity:0}
+</style>
+</head>
+<body>
+<video id="v" autoplay playsinline muted></video>
+<div id="w">Caméra Live · en attente du téléphone…</div>
+<script src="peerjs.min.js"></script>
+<script>
+(function(){
+function SRV(){var m=new URLSearchParams(location.search).get('srv');if(!m)return {};var a=m.split(':');return {host:a[0],port:+a[1]||9000,path:'/',secure:false}}
+var P=new URLSearchParams(location.search),CODE=(P.get('id')||'').toUpperCase().replace(/[^A-Z0-9]/g,''),PID='mgcam-'+CODE.toLowerCase();
+if(P.get('fit')=='cover')document.body.classList.add('cover');
+var v=document.getElementById('v'),w=document.getElementById('w');
+if(P.get('audio')=='1')v.muted=false;
+var peer=null,conn=null,call=null,tmr=null,seen=0;
+var hideT=setTimeout(function(){if(!v.classList.contains('on'))w.classList.add('off')},20000);
+function wait(t){w.textContent=t;w.classList.remove('off')}
+if(!CODE){wait('Lien incomplet : ajoutez ?id=VOTRECODE');return}
+w.textContent='Caméra Live · en attente du téléphone ('+CODE+')…';
+function connect(){if(!peer||peer.destroyed||peer.disconnected)return;if(conn&&conn.open)return;try{conn=peer.connect(PID,{reliable:true});conn.on('close',function(){conn=null});conn.on('error',function(){conn=null})}catch(e){}}
+function loop(){clearInterval(tmr);tmr=setInterval(function(){var live=call&&call.peerConnection&&/connected|completed/.test(call.peerConnection.iceConnectionState);if(!live){v.classList.remove('on');if(conn&&conn.open){if(Date.now()-seen>6000){seen=Date.now();conn.send('again')}}else connect()}},2500)}
+function start(){peer=new Peer(Object.assign({debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}},SRV()));
+  peer.on('open',function(){connect();loop()});
+  peer.on('call',function(c){if(call){try{call.close()}catch(e){}}call=c;c.answer();seen=Date.now();
+    c.on('stream',function(s){v.srcObject=s;try{c.peerConnection.getReceivers().forEach(function(r){if('jitterBufferTarget' in r)r.jitterBufferTarget=80})}catch(e){}var p=v.play();if(p)p.catch(function(){v.muted=true;v.play()});v.classList.add('on');w.classList.add('off');clearTimeout(hideT)});
+    c.on('close',function(){if(call===c){call=null;v.classList.remove('on')}})});
+  peer.on('disconnected',function(){setTimeout(function(){if(!peer.destroyed)peer.reconnect()},2000)});
+  peer.on('error',function(e){if(e.type=='peer-unavailable'){conn=null}else if(e.type=='network'||e.type=='server-error'||e.type=='socket-error'){setTimeout(function(){if(peer.disconnected&&!peer.destroyed)peer.reconnect()},3000)}})}
+start();
+})();
+</script>
+</body>
+</html>

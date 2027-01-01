@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1430">
+<title>Caméra Live · MOSES GRAPHITY</title>
+<meta name="description" content="Transformez votre téléphone en caméra HD pour OBS, sans application.">
+<style>
+@font-face{font-family:Mont;font-weight:600;src:url(../../assets/montserrat-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Mont;font-weight:800;src:url(../../assets/montserrat-latin-800-normal.woff2) format('woff2')}
+:root{--acc:#3E6FF0;--on:#1fa463;--off:#e5484d;--p:#141b2f;--l:#26304a;--m:#8d96ad}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#070c1c;color:#fff;font-family:Mont,system-ui,sans-serif}
+body{display:flex;flex-direction:column;min-height:100%}
+header{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+header h1{font-size:16px;font-weight:800;letter-spacing:.01em}header h1 small{display:block;font-size:10px;color:var(--m);font-weight:600;letter-spacing:.08em}
+.st{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--m);background:var(--p);border:1px solid var(--l);border-radius:999px;padding:5px 10px}
+.st i{width:8px;height:8px;border-radius:50%;background:#4a5063}.st.on{color:#fff;border-color:var(--on)}.st.on i{background:var(--on);box-shadow:0 0 0 3px rgba(31,164,99,.3)}
+.st.wait i{background:#f5a623}
+.vid{position:relative;margin:0 12px;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:16/9;border:1px solid var(--l)}
+.vid video{width:100%;height:100%;object-fit:contain;display:block}
+.vid .ov{position:absolute;left:10px;top:10px;font-size:11px;font-weight:600;background:rgba(0,0,0,.55);padding:4px 8px;border-radius:6px}
+.vid .rec{position:absolute;right:10px;top:10px;font-size:11px;font-weight:800;background:var(--off);padding:4px 8px;border-radius:6px;display:none}
+.vid.live .rec{display:block}
+.vid .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--m);font-size:13px;padding:20px}
+main{padding:12px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--p);border:1px solid var(--l);border-radius:14px;padding:12px}
+.lab{font-size:11px;font-weight:800;color:var(--m);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:#0d1326;border:1px solid var(--l);border-radius:999px;padding:8px 12px;font:600 13px Mont;color:#fff;cursor:pointer}
+.chip.on{background:var(--acc);border-color:var(--acc)}
+.btn{width:100%;border:0;border-radius:12px;padding:15px;font:800 15px Mont;color:#fff;background:var(--on);cursor:pointer}
+.btn.stop{background:transparent;border:1.5px solid var(--off);color:#ff8a86}
+.btn.sec{background:#0d1326;border:1px solid var(--l);font-weight:600;font-size:13px;padding:11px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.code{font:800 30px Mont;letter-spacing:.18em;text-align:center;padding:6px 0 2px}
+.link{font-size:11.5px;color:#8fb0ff;word-break:break-all;text-align:center;margin:4px 0 10px}
+.help{font-size:12.5px;color:var(--m);line-height:1.5}.help b{color:#fff}
+.stats{display:flex;justify-content:space-between;font-size:11.5px;color:var(--m);margin-top:8px}.stats b{color:#fff}
+.tools{display:flex;gap:6px;margin-top:8px}.tools button{flex:1}
+footer{text-align:center;font-size:11px;color:#59607a;padding:6px 0 calc(14px + env(safe-area-inset-bottom))}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Caméra Live<small>MOSES GRAPHITY</small></h1><span class="st" id="st"><i></i><span>Hors ligne</span></span></header>
+<div class="vid" id="vbox"><video id="v" playsinline muted autoplay></video><div class="ph" id="ph">Appuyez sur « Démarrer la caméra » et autorisez l'accès.</div><div class="ov" id="info"></div><div class="rec">EN DIRECT</div></div>
+<main>
+  <div class="card" id="setup">
+    <div class="lab">Caméra</div>
+    <div class="chips" id="cams"><button class="chip on" data-f="environment">Arrière</button><button class="chip" data-f="user">Avant (selfie)</button></div>
+    <div class="lab" style="margin-top:12px">Qualité</div>
+    <div class="chips" id="qs"></div>
+    <div class="lab" style="margin-top:12px">Images par seconde</div>
+    <div class="chips" id="fps"><button class="chip on" data-v="30">30</button><button class="chip" data-v="60">60 (fluide)</button></div>
+    <div class="lab" style="margin-top:12px">Son du téléphone</div>
+    <div class="chips" id="au"><button class="chip on" data-v="0">Sans son (conseillé)</button><button class="chip" data-v="1">Avec le micro</button></div>
+  </div>
+  <button class="btn" id="go">DÉMARRER LA CAMÉRA</button>
+  <div class="card hide" id="live">
+    <div class="lab">Votre code caméra</div>
+    <div class="code" id="code">——</div>
+    <div class="link" id="lnk"></div>
+    <div class="row"><button class="btn sec" id="cp">Copier le lien OBS</button><button class="btn sec" id="sh">Envoyer (WhatsApp…)</button></div>
+    <div class="tools"><button class="btn sec" id="flip">Changer de caméra</button><button class="btn sec hide" id="torch">Lampe</button></div>
+    <div class="tools hide" id="zooms"></div>
+    <div class="stats"><span>Image : <b id="sRes">–</b></span><span>Débit : <b id="sBr">–</b></span><span>OBS : <b id="sN">0</b></span></div>
+  </div>
+  <button class="btn stop hide" id="stop">ARRÊTER</button>
+  <div class="card help" id="aide">
+    <b>Comment faire ?</b><br>
+    1. Téléphone et PC sur le <b>même Wi-Fi</b> (le plus stable).<br>
+    2. Démarrez la caméra ici : un <b>code</b> s'affiche, il reste le même à chaque fois.<br>
+    3. Dans OBS : source <b>Navigateur</b>, collez le lien OBS, largeur <b>1920</b>, hauteur <b>1080</b>. À faire une seule fois.<br>
+    4. Gardez cette page ouverte, écran allumé, téléphone branché au chargeur.
+  </div>
+</main>
+<footer>Caméra Live · créé par MOSES GRAPHITY · 64 37 95 97</footer>
+<script src="peerjs.min.js"></script>
+<script>
+(function(){
+function SRV(){var m=new URLSearchParams(location.search).get('srv');if(!m)return {};var a=m.split(':');return {host:a[0],port:+a[1]||9000,path:'/',secure:false}}
+var $=function(i){return document.getElementById(i)};
+var Q=[['720','720p',1280,720,4e6],['1080','1080p HD',1920,1080,8e6],['max','1080p Max',1920,1080,14e6],['4k','4K',3840,2160,25e6]];
+var cfg={f:'environment',q:'1080',fps:30,au:0};try{Object.assign(cfg,JSON.parse(localStorage.getItem('mgcam-cfg'))||{})}catch(e){}
+function save(){try{localStorage.setItem('mgcam-cfg',JSON.stringify(cfg))}catch(e){}}
+function chipSet(id,attr,val,fn){var el=$(id);[].forEach.call(el.children,function(b){b.classList.toggle('on',String(b.dataset[attr])===String(val));b.onclick=function(){[].forEach.call(el.children,function(x){x.classList.toggle('on',x===b)});fn(b.dataset[attr])}})}
+(function(){var el=$('qs');Q.forEach(function(q){var b=document.createElement('button');b.className='chip';b.dataset.v=q[0];b.textContent=q[1];el.appendChild(b)})})();
+chipSet('cams','f',cfg.f,function(v){cfg.f=v;save();if(stream)restart()});
+chipSet('qs','v',cfg.q,function(v){cfg.q=v;save();if(stream)restart()});
+chipSet('fps','v',cfg.fps,function(v){cfg.fps=+v;save();if(stream)restart()});
+chipSet('au','v',cfg.au,function(v){cfg.au=+v;save();if(stream)restart()});
+function code(){var c='';try{c=localStorage.getItem('mgcam-code')||''}catch(e){}if(!/^[A-Z2-9]{6}$/.test(c)){var a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';c='';for(var i=0;i<6;i++)c+=a[Math.floor(Math.random()*a.length)];try{localStorage.setItem('mgcam-code',c)}catch(e){}}return c}
+var CODE=code(),PID='mgcam-'+CODE.toLowerCase();
+var OBS=location.href.replace(/[^\/]*([?#].*)?$/,'')+'obs.html?id='+CODE;
+$('code').textContent=CODE;$('lnk').textContent=OBS;
+var stream=null,peer=null,calls={},wl=null,stT=null,lastB={};
+function status(t,c){var s=$('st');s.className='st '+(c||'');s.querySelector('span').textContent=t}
+function q(){return Q.filter(function(x){return x[0]==cfg.q})[0]||Q[1]}
+function getCam(){var k=q();return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cfg.f},width:{ideal:k[2]},height:{ideal:k[3]},frameRate:{ideal:cfg.fps,max:cfg.fps}},audio:cfg.au?{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:2}:false})}
+function tune(call){try{var pc=call.peerConnection;if(!pc)return;pc.getSenders().forEach(function(s){if(!s.track)return;var p=s.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];if(s.track.kind=='video'){p.encodings[0].maxBitrate=q()[4];p.encodings[0].maxFramerate=cfg.fps;p.encodings[0].scaleResolutionDownBy=1;p.degradationPreference='maintain-resolution'}else{p.encodings[0].maxBitrate=256000}s.setParameters(p).catch(function(){})})}catch(e){}}
+function sdpHi(sdp){var b=Math.round(q()[4]/1000);return sdp.replace(/(m=video[^\r\n]*\r\n)/g,'$1b=AS:'+b+'\r\n')}
+function callObs(id){if(!stream||!peer)return;if(calls[id]){try{calls[id].close()}catch(e){}}
+  var c=peer.call(id,stream,{sdpTransform:sdpHi});calls[id]=c;
+  c.on('stream',function(){});var t=setInterval(function(){if(c.peerConnection&&c.peerConnection.connectionState=='connected'){clearInterval(t);tune(c)}},300);
+  c.on('close',function(){delete calls[id];upd()});c.on('error',function(){delete calls[id];upd()});upd()}
+function upd(){var n=Object.keys(calls).length;$('sN').textContent=n;$('vbox').classList.toggle('live',n>0);if(peer&&!peer.disconnected)status(n?'En direct dans OBS':'Prêt · en attente d\'OBS',n?'on':'wait')}
+function startPeer(){if(peer&&!peer.destroyed)return;status('Connexion…','wait');
+  peer=new Peer(PID,Object.assign({debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}},SRV()));
+  peer.on('open',function(){upd()});
+  peer.on('connection',function(conn){conn.on('open',function(){callObs(conn.peer)});conn.on('data',function(d){if(d==='again')callObs(conn.peer)})});
+  peer.on('disconnected',function(){status('Reconnexion…','wait');setTimeout(function(){if(peer&&!peer.destroyed)peer.reconnect()},1500)});
+  peer.on('error',function(e){if(e.type=='unavailable-id'){status('Code déjà utilisé, nouvel essai…','wait');peer.destroy();peer=null;setTimeout(startPeer,4000)}else if(e.type=='network'||e.type=='server-error'||e.type=='socket-error'){status('Réseau instable…','wait');setTimeout(function(){if(peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()},3000)}})}
+function showTrack(){var v=$('v');v.srcObject=stream;$('ph').classList.add('hide');var tr=stream.getVideoTracks()[0],s=tr.getSettings();$('info').textContent=(s.width||'?')+'×'+(s.height||'?')+' · '+Math.round(s.frameRate||cfg.fps)+' i/s';$('sRes').textContent=(s.height||'?')+'p';
+  try{tr.contentHint='motion'}catch(e){}
+  var cap=tr.getCapabilities?tr.getCapabilities():{};$('torch').classList.toggle('hide',!cap.torch);
+  var z=$('zooms');z.innerHTML='';if(cap.zoom&&cap.zoom.max>1){z.classList.remove('hide');[1,1.5,2,3].filter(function(x){return x<=cap.zoom.max}).forEach(function(x){var b=document.createElement('button');b.className='btn sec';b.textContent='×'+x;b.onclick=function(){tr.applyConstraints({advanced:[{zoom:x}]}).catch(function(){})};z.appendChild(b)})}else z.classList.add('hide')}
+var torchOn=false;$('torch').onclick=function(){var tr=stream&&stream.getVideoTracks()[0];if(!tr)return;torchOn=!torchOn;tr.applyConstraints({advanced:[{torch:torchOn}]}).catch(function(){})};
+async function start(){try{$('go').disabled=true;$('go').textContent='Ouverture de la caméra…';stream=await getCam()}catch(e){$('go').disabled=false;$('go').textContent='DÉMARRER LA CAMÉRA';alertMsg('Impossible d\'ouvrir la caméra. Autorisez l\'accès dans les réglages du navigateur, puis réessayez.');return}
+  showTrack();$('go').classList.add('hide');$('live').classList.remove('hide');$('stop').classList.remove('hide');$('aide').classList.add('hide');
+  startPeer();lock();clearInterval(stT);stT=setInterval(stats,1500)}
+async function restart(){var old=stream;try{stream=await getCam()}catch(e){return}showTrack();Object.keys(calls).forEach(function(id){var c=calls[id],pc=c.peerConnection;if(!pc)return;pc.getSenders().forEach(function(s){if(!s.track)return;var nt=stream.getTracks().filter(function(t){return t.kind==s.track.kind})[0];if(nt)s.replaceTrack(nt)});tune(c)});
+  if(old)old.getTracks().forEach(function(t){t.stop()});
+  var needAudio=!!cfg.au,hasAudio=Object.keys(calls).some(function(id){var pc=calls[id].peerConnection;return pc&&pc.getSenders().some(function(s){return s.track&&s.track.kind=='audio'})});if(needAudio!==hasAudio)Object.keys(calls).forEach(callObs)}
+function stop(){Object.keys(calls).forEach(function(id){try{calls[id].close()}catch(e){}});calls={};if(peer){peer.destroy();peer=null}if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
+  $('v').srcObject=null;$('ph').classList.remove('hide');$('info').textContent='';$('go').disabled=false;$('go').textContent='DÉMARRER LA CAMÉRA';$('go').classList.remove('hide');$('live').classList.add('hide');$('stop').classList.add('hide');$('aide').classList.remove('hide');$('vbox').classList.remove('live');status('Hors ligne');clearInterval(stT);if(wl){wl.release().catch(function(){});wl=null}}
+$('go').onclick=start;$('stop').onclick=stop;
+$('flip').onclick=function(){cfg.f=cfg.f=='user'?'environment':'user';save();chipSet('cams','f',cfg.f,function(v){cfg.f=v;save();if(stream)restart()});restart()};
+function alertMsg(t){var p=$('ph');p.textContent=t;p.classList.remove('hide')}
+$('cp').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(OBS):Promise.reject()).then(function(){b.textContent='Lien copié !';setTimeout(function(){b.textContent='Copier le lien OBS'},1800)}).catch(function(){prompt('Copiez ce lien :',OBS)})};
+$('sh').onclick=function(){var t='Lien OBS Caméra Live (source Navigateur 1920×1080) : '+OBS;if(navigator.share)navigator.share({title:'Caméra Live',text:t}).catch(function(){});else location.href='https://wa.me/?text='+encodeURIComponent(t)};
+async function lock(){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',function(){wl=null})}}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible'&&stream&&!wl)lock()});
+async function stats(){var ids=Object.keys(calls);if(!ids.length){$('sBr').textContent='–';return}var pc=calls[ids[0]].peerConnection;if(!pc)return;try{var r=await pc.getStats(),tot=0,now=0,h=0;r.forEach(function(s){if(s.type=='outbound-rtp'&&s.kind=='video'){var k=s.id,p=lastB[k];if(p)tot+=(s.bytesSent-p.b)*8/((s.timestamp-p.t)/1000);lastB[k]={b:s.bytesSent,t:s.timestamp};if(s.frameHeight)h=s.frameHeight}});if(tot)$('sBr').textContent=(tot/1e6).toFixed(1)+' Mb/s';if(h)$('sRes').textContent=h+'p'}catch(e){}}
+})();
+</script>
+</body>
+</html>
