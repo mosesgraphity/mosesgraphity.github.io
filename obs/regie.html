@@ -155,6 +155,17 @@ footer{padding:10px 12px 16px;font-size:11px;color:#6b7186;text-align:center}
 <!-- CADRES CAMÉRAS -->
 <section class="tab" id="t-ov">
   <div class="fd" style="background:var(--p);border:1px solid var(--l);border-radius:10px;padding:10px 12px"><label class="ck" style="margin:0;text-transform:none;font-size:13px;color:var(--t);letter-spacing:0"><input type="checkbox" id="autoSc"> Changer de cadre tout seul selon la scène OBS</label><div id="scBox" style="display:none;margin-top:8px"></div></div>
+  <div class="fd" style="background:var(--p);border:1px solid var(--l);border-radius:10px;padding:10px 12px">
+    <div style="font-weight:700;font-size:13px">🎯 Recadrage automatique des caméras</div>
+    <div class="msg" style="margin:4px 0 8px">La régie place et recadre vos caméras dans le cadre, toute seule. À activer une fois dans OBS : <b>Outils › Paramètres du serveur WebSocket</b> › cocher « Activer le serveur WebSocket », puis « Afficher les informations de connexion » pour voir le mot de passe.</div>
+    <div class="row"><input type="text" id="wsPw" placeholder="Mot de passe WebSocket" autocomplete="off"><button class="b sm go" id="wsGo" style="flex:0 0 auto;padding:8px 12px">Connecter</button></div>
+    <div class="msg" id="wsMsg"></div>
+    <div id="wsMap" style="display:none">
+      <div class="row" style="margin-top:6px"><div><span class="lab">Caméra 1</span><select id="wsC1"></select></div><div><span class="lab">Caméra 2</span><select id="wsC2"></select></div></div>
+      <label class="ck" style="text-transform:none;letter-spacing:0;font-size:13px;color:var(--t)"><input type="checkbox" id="wsOn"> Recadrer automatiquement</label>
+      <div class="btns" style="margin:6px 0 0"><button class="b sm" id="wsNow" style="flex:1">Recadrer maintenant</button></div>
+    </div>
+  </div>
   <div class="fd"><span class="lab">Disposition</span><div class="lays" id="lays"></div></div>
   <div class="btns"><button class="b go" id="ovShow">AFFICHER LES CADRES</button><button class="b hide" id="ovHide">MASQUER</button></div>
   <div class="fd"><span class="lab">Fond</span><div class="chips" id="ovBgs"></div></div>
@@ -328,6 +339,46 @@ function drawSc(){var box=$('scBox');box.style.display=st.settings.autoScene?'':
     h+='<div class="row" style="align-items:center;margin-bottom:5px"><div style="font-size:12.5px;font-weight:700;'+(n==d.cur?'color:#4fd18b':'')+'">'+(n==d.cur?'● ':'')+esc(n)+'</div><select data-i="'+i+'" style="padding:6px 8px">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+(o[0]===''?'Auto : '+gl:o[1])+'</option>'}).join('')+'</select></div>'});
   box.innerHTML=h;box.querySelectorAll('select').forEach(function(sel){sel.onchange=function(){var n=list[+this.dataset.i];if(this.value)st.settings.sceneMap[n]=this.value;else delete st.settings.sceneMap[n];scSig='';send()}})}
 drawSc();setInterval(drawSc,2000);
+
+/* ---------- RECADRAGE AUTOMATIQUE (OBS WebSocket) ---------- */
+var HOLES={orateur:[[160,120,1600,900]],duo:[[120,150,820,820],[980,150,820,820]],incrust:[[90,140,1320,742],[1440,470,440,440]],verset:[[90,200,1000,680]],bandeau:[[0,150,1920,930]],multi:[[110,150,1020,780],[1170,150,640,370]]};
+var WSC=Object.assign({pw:'',c1:'',c2:'',on:false},load('mg-live-eglise-ws',{}));function wsSave(){store('mg-live-eglise-ws',WSC)}
+var ws=null,wsOk=false,wsReq={},wsN=0,wsTimer=null,PROG='',PREV='',BASE=[1920,1080];
+function wsMsg(t,err){var m=$('wsMsg');m.textContent=t;m.className='msg'+(err?' err':'')}
+function b64(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf)))}
+async function sha(s){return b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))}
+function req(type,data){return new Promise(function(res,rej){if(!wsOk)return rej('off');var id='r'+(++wsN);wsReq[id]={res:res,rej:rej};ws.send(JSON.stringify({op:6,d:{requestType:type,requestId:id,requestData:data||{}}}));setTimeout(function(){if(wsReq[id]){delete wsReq[id];rej('timeout')}},5000)})}
+function wsConnect(){try{if(ws)ws.close()}catch(e){}wsOk=false;wsMsg('Connexion à OBS…');
+  try{ws=new WebSocket('ws://127.0.0.1:4455')}catch(e){wsMsg('Connexion impossible.',1);return}
+  ws.onmessage=async function(ev){var m=JSON.parse(ev.data);
+    if(m.op==0){var d={rpcVersion:1,eventSubscriptions:4};if(m.d.authentication){if(!WSC.pw){wsMsg('Mot de passe requis.',1);ws.close();return}d.authentication=await sha((await sha(WSC.pw+m.d.authentication.salt))+m.d.authentication.challenge)}ws.send(JSON.stringify({op:1,d:d}))}
+    else if(m.op==2){wsOk=true;wsMsg('✅ Connecté à OBS.');wsInit()}
+    else if(m.op==7){var q=wsReq[m.d.requestId];if(q){delete wsReq[m.d.requestId];m.d.requestStatus.result?q.res(m.d.responseData||{}):q.rej(m.d.requestStatus.comment||'erreur')}}
+    else if(m.op==5){var e=m.d;if(e.eventType=='CurrentProgramSceneChanged'){var nm=e.eventData.sceneName;PROG=nm;wsScenes().then(function(){PROG=nm;reframeSoon()})}else if(e.eventType=='CurrentPreviewSceneChanged'){PREV=e.eventData.sceneName;reframeSoon()}else if(e.eventType=='SceneListChanged'){wsScenes()}}};
+  ws.onclose=function(ev){var was=wsOk;wsOk=false;if(ev.code==4009)wsMsg('Mot de passe incorrect.',1);else if(was){wsMsg('Connexion perdue, nouvel essai…',1);clearTimeout(wsTimer);wsTimer=setTimeout(wsConnect,4000)}else wsMsg('OBS ne répond pas. Vérifiez que le serveur WebSocket est activé (port 4455).',1)};
+}
+async function wsScenes(){try{var d=await req('GetSceneList');var list=(d.scenes||[]).map(function(s){return s.sceneName}).reverse();PROG=d.currentProgramSceneName||PROG;PREV=d.currentPreviewSceneName||'';localStorage.setItem('mg-live-eglise-scenes',JSON.stringify({cur:PROG,list:list,ts:Date.now()}))}catch(e){}}
+async function wsInit(){try{var v=await req('GetVideoSettings');BASE=[v.baseWidth||1920,v.baseHeight||1080]}catch(e){}
+  await wsScenes();
+  try{var d=await req('GetInputList');var ins=(d.inputs||[]).filter(function(i){return !/browser_source|wasapi|pulse|coreaudio|text_|color_source/.test(i.inputKind)}).map(function(i){return i.inputName});
+    ['wsC1','wsC2'].forEach(function(id,k){var cur=k?WSC.c2:WSC.c1,el=$(id);el.innerHTML='<option value="">— aucune —</option>'+ins.map(function(n){return '<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>'}).join('')})}catch(e){}
+  $('wsMap').style.display='';reframeSoon()}
+function layFor(scene,urlLay){if(urlLay)return urlLay;var s=st.settings;if(s.autoScene){var m=(s.sceneMap||{})[scene];if(m==null||m==='')m=scnGuess(scene);if(m=='aucun')return '';if(m&&m!='manuel'&&HOLES[m])return m}return OV.on?OV.layout:''}
+async function reframeScene(scene){if(!scene)return;var it=(await req('GetSceneItemList',{sceneName:scene})).sceneItems||[];
+  var urlLay=null,hasAff=false;for(var i=0;i<it.length;i++){var x=it[i];if(x.inputKind=='browser_source'){try{var u=((await req('GetInputSettings',{inputName:x.sourceName})).inputSettings||{}).url||'';if(/affichage\.html/.test(u)&&x.sceneItemEnabled!==false){hasAff=true;var mm=u.match(/cadre=(\w+)/);if(mm)urlLay=mm[1]}}catch(e){}}}
+  if(!hasAff)return;var lay=layFor(scene,urlLay),holes=HOLES[lay]||[],kx=BASE[0]/1920,ky=BASE[1]/1080;
+  var cams=[WSC.c1,WSC.c2];for(var c=0;c<2;c++){if(!cams[c])continue;var item=it.filter(function(x){return x.sourceName===cams[c]})[0];if(!item)continue;
+    var h=holes[c]||(c===0||!holes.length?[0,0,1920,1080]:null);if(!h)continue;if(!holes.length&&c>0)continue;
+    var tr=(await req('GetSceneItemTransform',{sceneName:scene,sceneItemId:item.sceneItemId})).sceneItemTransform||{},sw=tr.sourceWidth,sh=tr.sourceHeight;if(!sw||!sh)continue;
+    var W=h[2]*kx,H=h[3]*ky,sc=Math.max(W/sw,H/sh),vw=W/sc,vh=H/sc,cx=(sw-vw)/2,cy=(sh-vh)/2;
+    await req('SetSceneItemTransform',{sceneName:scene,sceneItemId:item.sceneItemId,sceneItemTransform:{positionX:h[0]*kx,positionY:h[1]*ky,alignment:5,rotation:0,scaleX:sc,scaleY:sc,cropLeft:Math.floor(cx),cropRight:Math.floor(cx),cropTop:Math.floor(cy),cropBottom:Math.floor(cy),boundsType:'OBS_BOUNDS_NONE'}})}}
+var rfT=null;function reframeSoon(force){if(!wsOk||!(WSC.on||force))return;clearTimeout(rfT);rfT=setTimeout(async function(){try{await reframeScene(PROG);if(PREV&&PREV!==PROG)await reframeScene(PREV)}catch(e){}},250)}
+$('wsPw').value=WSC.pw;$('wsGo').onclick=function(){WSC.pw=$('wsPw').value.trim();wsSave();wsConnect()};
+$('wsC1').onchange=function(){WSC.c1=this.value;wsSave();reframeSoon()};$('wsC2').onchange=function(){WSC.c2=this.value;wsSave();reframeSoon()};
+$('wsOn').checked=!!WSC.on;$('wsOn').onchange=function(){WSC.on=this.checked;wsSave();reframeSoon()};
+$('wsNow').onclick=function(){reframeSoon(true)};
+if(WSC.pw||WSC.on)wsConnect();
+var _send=send;send=function(){_send();reframeSoon()};
 /* ---------- LIENS FIXES ---------- */
 (function(){var h='';LAYS.forEach(function(l){var u=new URL('affichage.html?cadre='+l[0],location.href).href;h+='<div class="fx"><span>'+l[1]+'</span><code>'+u+'</code><button type="button" data-u="'+u+'">Copier</button></div>'});$('fixLinks').innerHTML=h;
  $('fixLinks').onclick=function(e){var b=e.target.closest('button');if(!b)return;var u=b.dataset.u;function ok(){b.textContent='Copié !';setTimeout(function(){b.textContent='Copier'},1500)}
