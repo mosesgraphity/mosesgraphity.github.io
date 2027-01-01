@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pilote Caméra Live · MOSES GRAPHITY</title>
+<meta name="robots" content="noindex">
+<style>
+@font-face{font-family:Mont;font-weight:600;src:url(../../assets/montserrat-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Mont;font-weight:800;src:url(../../assets/montserrat-latin-800-normal.woff2) format('woff2')}
+:root{--acc:#3E6FF0;--on:#1fa463;--off:#e5484d;--p:#141b2f;--l:#26304a;--m:#8d96ad}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0c1120;color:#fff;font:600 13px Mont,system-ui,sans-serif;padding:12px;max-width:560px;margin:0 auto}
+h1{font-size:15px;font-weight:800}h1 small{display:block;font-size:10px;color:var(--m);letter-spacing:.08em}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.st{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--m);background:var(--p);border:1px solid var(--l);border-radius:999px;padding:4px 10px}
+.st i{width:8px;height:8px;border-radius:50%;background:#4a5063}.st.on{color:#fff;border-color:var(--on)}.st.on i{background:var(--on)}.st.wait i{background:#f5a623}
+.card{background:var(--p);border:1px solid var(--l);border-radius:12px;padding:12px;margin-bottom:10px}
+.lab{font-size:11px;font-weight:800;color:var(--m);letter-spacing:.06em;text-transform:uppercase;margin:10px 0 6px}.lab:first-child{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:#0d1326;border:1px solid var(--l);border-radius:999px;padding:7px 11px;font:600 12.5px Mont;color:#fff;cursor:pointer}
+.chip.on{background:var(--acc);border-color:var(--acc)}.chip:disabled{opacity:.35;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.kv{background:#0d1326;border:1px solid var(--l);border-radius:9px;padding:7px 8px}.kv small{display:block;font-size:10px;color:var(--m);letter-spacing:.05em;text-transform:uppercase}.kv b{font-size:14px}
+input{width:100%;background:#0d1326;border:1px solid var(--l);border-radius:9px;padding:10px;color:#fff;font:800 18px Mont;letter-spacing:.15em;text-transform:uppercase;text-align:center;outline:0}
+.btn{width:100%;border:0;border-radius:10px;padding:11px;font:800 13px Mont;color:#fff;background:var(--acc);cursor:pointer;margin-top:8px}
+.help{font-size:12px;color:var(--m);line-height:1.5}.help b{color:#fff}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="hd"><h1>Pilote Caméra Live<small>MOSES GRAPHITY</small></h1><span class="st" id="st"><i></i><span>Hors ligne</span></span></div>
+<div class="card hide" id="ask"><div class="lab">Code caméra (affiché sur le téléphone)</div><input id="cIn" maxlength="6" placeholder="ABC123"><button class="btn" id="cGo">Se connecter</button></div>
+<div id="pan" class="hide">
+  <div class="card">
+    <div class="grid">
+      <div class="kv"><small>Image</small><b id="kRes">–</b></div>
+      <div class="kv"><small>Débit</small><b id="kBr">–</b></div>
+      <div class="kv"><small>Batterie</small><b id="kBat">–</b></div>
+    </div>
+    <div class="help" id="kObs" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <div class="lab">Qualité</div><div class="chips" id="q"></div>
+    <div class="lab">Images par seconde</div><div class="chips" id="fps"></div>
+    <div class="lab">Caméra</div><div class="chips" id="f"></div>
+    <div class="lab">Son du téléphone</div><div class="chips" id="au"></div>
+    <div class="lab">Zoom</div><div class="chips" id="z"></div>
+    <div class="lab hide" id="tLab">Lampe</div><div class="chips" id="t"></div>
+  </div>
+  <div class="help card" id="tip"></div>
+  <div class="help" style="text-align:center">Code : <b id="cShow"></b> · <a href="#" id="chg" style="color:#8fb0ff">changer</a></div>
+</div>
+<script src="peerjs.min.js"></script>
+<script>
+(function(){
+function SRV(){var m=new URLSearchParams(location.search).get('srv');if(!m)return {};var a=m.split(':');return {host:a[0],port:+a[1]||9000,path:'/',secure:false}}
+var $=function(i){return document.getElementById(i)};
+var P=new URLSearchParams(location.search),CODE=(P.get('id')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+if(!CODE)try{CODE=localStorage.getItem('mgcam-pilote')||''}catch(e){}
+var peer=null,conn=null,S=null,tmr=null,lastMsg=0;
+function status(t,c){var s=$('st');s.className='st '+(c||'');s.querySelector('span').textContent=t}
+function ask(){$('ask').classList.remove('hide');$('pan').classList.add('hide');$('cIn').value=CODE||'';status('Hors ligne')}
+$('cGo').onclick=function(){var c=$('cIn').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!=6){$('cIn').focus();return}CODE=c;try{localStorage.setItem('mgcam-pilote',c)}catch(e){}go()};
+$('chg').onclick=function(e){e.preventDefault();if(peer){peer.destroy();peer=null}ask()};
+function send(m){if(conn&&conn.open)conn.send(m)}
+function chips(id,list,cur,fn,dis){var el=$(id);el.innerHTML='';list.forEach(function(o){var b=document.createElement('button');b.className='chip'+(String(o[0])===String(cur)?' on':'');b.textContent=o[1];if(dis&&dis(o[0]))b.disabled=true;b.onclick=function(){fn(o[0])};el.appendChild(b)})}
+function render(){if(!S)return;
+  chips('q',[['720','720p'],['1080','1080p HD'],['max','1080p Max'],['4k','4K']],S.q,function(v){send({t:'set',q:v})});
+  chips('fps',[[30,'30'],[60,'60 (fluide)']],S.fps,function(v){send({t:'set',fps:v})});
+  chips('f',[['environment','Arrière'],['user','Avant (selfie)']],S.f,function(v){send({t:'set',f:v})});
+  chips('au',[[0,'Sans son'],[1,'Avec le micro']],S.au,function(v){send({t:'set',au:v})});
+  var zs=[1,1.5,2,3,5].filter(function(x){return x<=(S.zmax||1)});if(zs.length<2)zs=[1];chips('z',zs.map(function(x){return [x,'×'+x]}),Math.round((S.zoom||1)*2)/2,function(v){send({t:'zoom',v:v})},function(){return (S.zmax||1)<=1});
+  $('tLab').classList.toggle('hide',!S.torch);chips('t',S.torch?[[1,S.torchOn?'Éteindre la lampe':'Allumer la lampe']]:[],S.torchOn?1:0,function(){send({t:'torch'})});
+  $('kRes').textContent=S.h?(S.h>=2000?'4K':S.h+'p')+' · '+S.rf+' i/s':'–';$('kBr').textContent=S.br||'–';$('kBat').textContent=S.bat?S.bat.replace('+',' % ⚡')+(S.bat.indexOf('+')<0?' %':''):'–';
+  $('kObs').innerHTML=S.n?'<b style="color:#4fd18b">● En direct dans OBS</b> ('+S.n+' source'+(S.n>1?'s':'')+')':'<b style="color:#f5a623">● OBS n\'est pas encore connecté</b> (vérifiez la source Navigateur)';
+  var w=S.q=='4k'?'3840 × 2160':'1920 × 1080';$('tip').innerHTML='Dans OBS, la source Navigateur doit être en <b>'+w+'</b> pour cette qualité.'+(S.q=='4k'?' La 4K demande un bon Wi-Fi et un PC puissant : si ça saccade, revenez en 1080p Max.':'')}
+function connect(){if(!peer||peer.destroyed||peer.disconnected)return;if(conn&&conn.open)return;conn=peer.connect('mgcam-'+CODE.toLowerCase(),{reliable:true,metadata:{role:'ctl'}});
+  conn.on('open',function(){status('Connecté au téléphone','on')});conn.on('data',function(d){if(d&&d.t=='st'){S=d;lastMsg=Date.now();render();status('Connecté au téléphone','on')}});conn.on('close',function(){conn=null;status('Téléphone hors ligne','wait')});conn.on('error',function(){conn=null})}
+function go(){$('ask').classList.add('hide');$('pan').classList.remove('hide');$('cShow').textContent=CODE;status('Connexion…','wait');
+  peer=new Peer(Object.assign({debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}},SRV()));
+  peer.on('open',connect);peer.on('error',function(e){if(e.type=='peer-unavailable'){conn=null;status('Téléphone hors ligne : démarrez la caméra','wait')}});
+  peer.on('disconnected',function(){setTimeout(function(){if(peer&&!peer.destroyed)peer.reconnect()},2000)});
+  clearInterval(tmr);tmr=setInterval(function(){if(!conn||!conn.open)connect();else if(Date.now()-lastMsg>7000)status('Téléphone muet…','wait')},3000)}
+if(CODE.length==6)go();else ask();
+})();
+</script>
+</body>
+</html>

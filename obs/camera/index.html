@@ -63,6 +63,7 @@ footer{text-align:center;font-size:11px;color:#59607a;padding:6px 0 calc(14px + 
     <div class="code" id="code">——</div>
     <div class="link" id="lnk"></div>
     <div class="row"><button class="btn sec" id="cp">Copier le lien OBS</button><button class="btn sec" id="sh">Envoyer (WhatsApp…)</button></div>
+    <div class="link" style="margin:10px 0 0;color:var(--m)">Régler depuis le PC : <span id="lnk2" style="color:#8fb0ff"></span></div>
     <div class="tools"><button class="btn sec" id="flip">Changer de caméra</button><button class="btn sec hide" id="torch">Lampe</button></div>
     <div class="tools hide" id="zooms"></div>
     <div class="stats"><span>Image : <b id="sRes">–</b></span><span>Débit : <b id="sBr">–</b></span><span>OBS : <b id="sN">0</b></span></div>
@@ -93,8 +94,8 @@ chipSet('fps','v',cfg.fps,function(v){cfg.fps=+v;save();if(stream)restart()});
 chipSet('au','v',cfg.au,function(v){cfg.au=+v;save();if(stream)restart()});
 function code(){var c='';try{c=localStorage.getItem('mgcam-code')||''}catch(e){}if(!/^[A-Z2-9]{6}$/.test(c)){var a='ABCDEFGHJKMNPQRSTUVWXYZ23456789';c='';for(var i=0;i<6;i++)c+=a[Math.floor(Math.random()*a.length)];try{localStorage.setItem('mgcam-code',c)}catch(e){}}return c}
 var CODE=code(),PID='mgcam-'+CODE.toLowerCase();
-var OBS=location.href.replace(/[^\/]*([?#].*)?$/,'')+'obs.html?id='+CODE;
-$('code').textContent=CODE;$('lnk').textContent=OBS;
+var BASE=location.href.replace(/[^\/]*([?#].*)?$/,''),OBS=BASE+'obs.html?id='+CODE,PIL=BASE+'pilote.html?id='+CODE;
+$('code').textContent=CODE;$('lnk').textContent=OBS;$('lnk2').textContent=PIL;
 var stream=null,peer=null,calls={},wl=null,stT=null,lastB={};
 function status(t,c){var s=$('st');s.className='st '+(c||'');s.querySelector('span').textContent=t}
 function q(){return Q.filter(function(x){return x[0]==cfg.q})[0]||Q[1]}
@@ -109,7 +110,7 @@ function upd(){var n=Object.keys(calls).length;$('sN').textContent=n;$('vbox').c
 function startPeer(){if(peer&&!peer.destroyed)return;status('Connexion…','wait');
   peer=new Peer(PID,Object.assign({debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}},SRV()));
   peer.on('open',function(){upd()});
-  peer.on('connection',function(conn){conn.on('open',function(){callObs(conn.peer)});conn.on('data',function(d){if(d==='again')callObs(conn.peer)})});
+  peer.on('connection',function(conn){if(conn.metadata&&conn.metadata.role=='ctl'){ctlAdd(conn);return}conn.on('open',function(){callObs(conn.peer)});conn.on('data',function(d){if(d==='again')callObs(conn.peer)})});
   peer.on('disconnected',function(){status('Reconnexion…','wait');setTimeout(function(){if(peer&&!peer.destroyed)peer.reconnect()},1500)});
   peer.on('error',function(e){if(e.type=='unavailable-id'){status('Code déjà utilisé, nouvel essai…','wait');peer.destroy();peer=null;setTimeout(startPeer,4000)}else if(e.type=='network'||e.type=='server-error'||e.type=='socket-error'){status('Réseau instable…','wait');setTimeout(function(){if(peer&&peer.disconnected&&!peer.destroyed)peer.reconnect()},3000)}})}
 function showTrack(){var v=$('v');v.srcObject=stream;$('ph').classList.add('hide');var tr=stream.getVideoTracks()[0],s=tr.getSettings();$('info').textContent=(s.width||'?')+'×'+(s.height||'?')+' · '+Math.round(s.frameRate||cfg.fps)+' i/s';$('sRes').textContent=(s.height||'?')+'p';
@@ -125,11 +126,26 @@ async function restart(){var old=stream;try{stream=await getCam()}catch(e){retur
   var needAudio=!!cfg.au,hasAudio=Object.keys(calls).some(function(id){var pc=calls[id].peerConnection;return pc&&pc.getSenders().some(function(s){return s.track&&s.track.kind=='audio'})});if(needAudio!==hasAudio)Object.keys(calls).forEach(callObs)}
 function stop(){Object.keys(calls).forEach(function(id){try{calls[id].close()}catch(e){}});calls={};if(peer){peer.destroy();peer=null}if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
   $('v').srcObject=null;$('ph').classList.remove('hide');$('info').textContent='';$('go').disabled=false;$('go').textContent='DÉMARRER LA CAMÉRA';$('go').classList.remove('hide');$('live').classList.add('hide');$('stop').classList.add('hide');$('aide').classList.remove('hide');$('vbox').classList.remove('live');status('Hors ligne');clearInterval(stT);if(wl){wl.release().catch(function(){});wl=null}}
+
+/* ---------- PILOTAGE À DISTANCE (depuis le PC) ---------- */
+var ctls=[];
+function ctlState(){var tr=stream&&stream.getVideoTracks()[0],st=tr?tr.getSettings():{},cap=tr&&tr.getCapabilities?tr.getCapabilities():{};
+  return {t:'st',q:cfg.q,fps:cfg.fps,f:cfg.f,au:cfg.au,w:st.width||0,h:st.height||0,rf:Math.round(st.frameRate||0),br:$('sBr').textContent,n:Object.keys(calls).length,zmax:cap.zoom?cap.zoom.max:1,zoom:st.zoom||1,torch:!!cap.torch,torchOn:torchOn,bat:BAT}}
+function ctlSend(){var m=ctlState();ctls=ctls.filter(function(c){return c.open});ctls.forEach(function(c){try{c.send(m)}catch(e){}})}
+function uiSync(){chipSet('cams','f',cfg.f,function(v){cfg.f=v;save();if(stream)restart()});chipSet('qs','v',cfg.q,function(v){cfg.q=v;save();if(stream)restart()});chipSet('fps','v',cfg.fps,function(v){cfg.fps=+v;save();if(stream)restart()});chipSet('au','v',cfg.au,function(v){cfg.au=+v;save();if(stream)restart()})}
+function ctlAdd(conn){conn.on('open',function(){ctls.push(conn);ctlSend()});conn.on('close',function(){ctls=ctls.filter(function(c){return c!==conn})});
+  conn.on('data',async function(d){if(!d||typeof d!='object')return;var tr=stream&&stream.getVideoTracks()[0];
+    if(d.t=='set'){var ch=false;['q','f'].forEach(function(k){if(d[k]!=null&&d[k]!=cfg[k]){cfg[k]=d[k];ch=true}});['fps','au'].forEach(function(k){if(d[k]!=null&&+d[k]!=cfg[k]){cfg[k]=+d[k];ch=true}});if(ch){save();uiSync();if(stream)await restart()}}
+    else if(d.t=='zoom'&&tr){await tr.applyConstraints({advanced:[{zoom:+d.v}]}).catch(function(){})}
+    else if(d.t=='torch'&&tr){torchOn=!torchOn;await tr.applyConstraints({advanced:[{torch:torchOn}]}).catch(function(){})}
+    setTimeout(ctlSend,400)})}
+var BAT=null;try{navigator.getBattery&&navigator.getBattery().then(function(b){function u(){BAT=Math.round(b.level*100)+(b.charging?'+':'')}u();b.addEventListener('levelchange',u);b.addEventListener('chargingchange',u)})}catch(e){}
+setInterval(function(){if(ctls.length)ctlSend()},2000);
 $('go').onclick=start;$('stop').onclick=stop;
 $('flip').onclick=function(){cfg.f=cfg.f=='user'?'environment':'user';save();chipSet('cams','f',cfg.f,function(v){cfg.f=v;save();if(stream)restart()});restart()};
 function alertMsg(t){var p=$('ph');p.textContent=t;p.classList.remove('hide')}
 $('cp').onclick=function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(OBS):Promise.reject()).then(function(){b.textContent='Lien copié !';setTimeout(function(){b.textContent='Copier le lien OBS'},1800)}).catch(function(){prompt('Copiez ce lien :',OBS)})};
-$('sh').onclick=function(){var t='Lien OBS Caméra Live (source Navigateur 1920×1080) : '+OBS;if(navigator.share)navigator.share({title:'Caméra Live',text:t}).catch(function(){});else location.href='https://wa.me/?text='+encodeURIComponent(t)};
+$('sh').onclick=function(){var t='Caméra Live\n• Lien OBS (source Navigateur 1920×1080) : '+OBS+'\n• Pilote (régler la caméra depuis le PC) : '+PIL;if(navigator.share)navigator.share({title:'Caméra Live',text:t}).catch(function(){});else location.href='https://wa.me/?text='+encodeURIComponent(t)};
 async function lock(){try{if('wakeLock' in navigator){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',function(){wl=null})}}catch(e){}}
 document.addEventListener('visibilitychange',function(){if(document.visibilityState=='visible'&&stream&&!wl)lock()});
 async function stats(){var ids=Object.keys(calls);if(!ids.length){$('sBr').textContent='–';return}var pc=calls[ids[0]].peerConnection;if(!pc)return;try{var r=await pc.getStats(),tot=0,now=0,h=0;r.forEach(function(s){if(s.type=='outbound-rtp'&&s.kind=='video'){var k=s.id,p=lastB[k];if(p)tot+=(s.bytesSent-p.b)*8/((s.timestamp-p.t)/1000);lastB[k]={b:s.bytesSent,t:s.timestamp};if(s.frameHeight)h=s.frameHeight}});if(tot)$('sBr').textContent=(tot/1e6).toFixed(1)+' Mb/s';if(h)$('sRes').textContent=h+'p'}catch(e){}}
