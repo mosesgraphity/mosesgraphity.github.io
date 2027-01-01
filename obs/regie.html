@@ -360,7 +360,7 @@ function wsConnect(){try{if(ws)ws.close()}catch(e){}wsOk=false;wsMsg('Connexion 
 async function wsScenes(){try{var d=await req('GetSceneList');var list=(d.scenes||[]).map(function(s){return s.sceneName}).reverse();PROG=d.currentProgramSceneName||PROG;PREV=d.currentPreviewSceneName||'';localStorage.setItem('mg-live-eglise-scenes',JSON.stringify({cur:PROG,list:list,ts:Date.now()}))}catch(e){}}
 async function wsInit(){try{var v=await req('GetVideoSettings');BASE=[v.baseWidth||1920,v.baseHeight||1080]}catch(e){}
   await wsScenes();
-  try{var d=await req('GetInputList');var ins=(d.inputs||[]).filter(function(i){return !/browser_source|wasapi|pulse|coreaudio|text_|color_source/.test(i.inputKind)}).map(function(i){return i.inputName});
+  try{var d=await req('GetInputList');var ins=(d.inputs||[]).filter(function(i){return !/wasapi|pulse|coreaudio|text_|color_source|audio/.test(i.inputKind)}).map(function(i){return i.inputName});
     ['wsC1','wsC2'].forEach(function(id,k){var cur=k?WSC.c2:WSC.c1,el=$(id);el.innerHTML='<option value="">— aucune —</option>'+ins.map(function(n){return '<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>'}).join('')})}catch(e){}
   $('wsMap').style.display='';reframeSoon()}
 function layFor(scene,urlLay){if(urlLay)return urlLay;var s=st.settings;if(s.autoScene){var m=(s.sceneMap||{})[scene];if(m==null||m==='')m=scnGuess(scene);if(m=='aucun')return '';if(m&&m!='manuel'&&HOLES[m])return m}return OV.on?OV.layout:''}
